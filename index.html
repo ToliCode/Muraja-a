@@ -161,6 +161,31 @@
   .surah.done .surah-name{color:var(--accent-soft);}
   .surah-num{font-size:12px;color:var(--text-dim);margin-top:1px;}
   .surah-num .mtag{color:var(--gold);font-weight:600;}
+  .surah-num .ntag{color:var(--red);font-weight:600;}
+  .flagbtn{background:var(--bg);border:1px solid var(--line);color:var(--text-dim);
+    padding:6px 9px;border-radius:9px;font-size:13px;line-height:1;cursor:pointer;flex-shrink:0;
+    display:flex;align-items:center;gap:5px;}
+  .flagbtn.on{border-color:rgba(224,122,107,.6);color:var(--red);background:rgba(224,122,107,.1);}
+  .fnumsm{font-size:10px;font-weight:700;}
+
+  /* Bedarfsübersicht */
+  .needs-box{background:rgba(224,122,107,.06);border:1px solid rgba(224,122,107,.3);
+    border-radius:var(--radius);padding:14px;margin-bottom:16px;}
+  .needs-box h3{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--red);
+    font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+  .nrow{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:11px 12px;margin-bottom:7px;}
+  .nrow:last-child{margin-bottom:0;}
+  .ntop{display:flex;align-items:center;gap:9px;}
+  .nname{flex:1;min-width:0;font-size:14px;font-weight:600;}
+  .nbadge{font-size:12px;font-weight:700;color:var(--red);background:rgba(224,122,107,.15);
+    padding:2px 9px;border-radius:99px;flex-shrink:0;}
+  .nbadge.clean{color:var(--accent-soft);background:rgba(47,181,154,.15);}
+  .nsub{font-size:11px;color:var(--text-dim);margin-top:4px;}
+  .nacts{display:flex;gap:6px;margin-top:9px;}
+  .nacts button{flex:1;background:var(--surface);border:1px solid var(--line);color:var(--text-dim);
+    font:inherit;font-size:12px;font-weight:600;padding:8px 6px;border-radius:9px;cursor:pointer;}
+  .nacts button.prim{border-color:var(--gold);color:var(--gold);}
+  .nacts button.ok{border-color:var(--accent);color:var(--accent-soft);}
   .surah-ar{font-size:17px;color:var(--sand);direction:rtl;font-weight:500;flex-shrink:0;}
   .surah-tools{display:flex;gap:3px;flex-shrink:0;}
   .stool{background:var(--bg);border:1px solid var(--line);color:var(--text-dim);
@@ -349,6 +374,12 @@
     <h3>Verpasst <span class="cnt" id="missedCount">0</span></h3>
     <div id="missedList"></div>
     <button class="more-btn" id="missedMore" style="display:none;">Mehr anzeigen</button>
+  </div>
+
+  <div class="needs-box" id="needsBox" style="display:none;">
+    <h3>Fokusbedarf <span class="fcnt" id="needsCount" style="background:var(--red);color:#2a0d09;">0</span></h3>
+    <div id="needsList"></div>
+    <button class="more-btn" id="needsMore" style="display:none;">Mehr anzeigen</button>
   </div>
 
   <div class="focus-box" id="focusBox" style="display:none;">
@@ -612,6 +643,7 @@ function load(){
   if(!state.dayGroups)state.dayGroups={};
   if(!state.focus)state.focus=[];
   if(!state.focusLog)state.focusLog={};
+  if(!state.needs)state.needs={};
   // Migration: Gruppen ohne Wochentage bekommen das bisherige Alternieren
   const n=state.groups.length;
   state.groups.forEach((g,i)=>{
@@ -627,6 +659,7 @@ let selectedDate=new Date();
 let calMode="week";
 let calCursor=new Date();
 let missedExpanded=false;
+let needsExpanded=false;
 let editGroups={};   // groupId -> bool (edit mode for surah list)
 let editingGroupId=null;
 
@@ -722,6 +755,46 @@ function focusExpired(f){
   if(f.mode==="until")return f.date<t;
   return false;
 }
+
+// ---- Fokusbedarf ----
+function needOf(sid){return state.needs[sid]||{count:0,dates:[],resolved:0,lastResolved:null};}
+function markNeed(sid){
+  const n=state.needs[sid]||{count:0,dates:[],resolved:0,lastResolved:null};
+  n.count=(n.count||0)+1;
+  n.dates=(n.dates||[]).concat(selKey());
+  state.needs[sid]=n;save();render();
+}
+function unmarkNeed(sid){
+  const n=state.needs[sid];if(!n||!n.count)return;
+  n.count--;n.dates=(n.dates||[]).slice(0,-1);
+  if(!n.count&&!n.resolved)delete state.needs[sid];
+  save();render();
+}
+function resolveNeed(sid){
+  const n=state.needs[sid];if(!n)return;
+  n.resolved=(n.resolved||0)+1;
+  n.lastResolved=todayKey();
+  n.count=0;n.dates=[];
+  save();render();
+}
+function needSpanLabel(n){
+  if(!n.dates||!n.dates.length)return "";
+  const first=parseKey(n.dates[0]),last=parseKey(n.dates[n.dates.length-1]);
+  const days=Math.round((startOfDay(last)-startOfDay(first))/86400000);
+  const lastTxt="zuletzt "+last.toLocaleDateString("de-CH",{day:"numeric",month:"short"});
+  if(n.dates.length<2||days<1)return lastTxt;
+  const wk=Math.floor(days/7);
+  return lastTxt+" · über "+(wk>=1?wk+" Woche"+(wk===1?"":"n"):days+" Tage");
+}
+// Alle markierten Einträge über alle Gruppen sammeln
+function allNeeds(){
+  const out=[];
+  state.groups.forEach(g=>g.surahs.forEach(s=>{
+    const n=state.needs[s.id];
+    if(n&&(n.count>0||n.resolved>0))out.push({g,s,n});
+  }));
+  return out.sort((a,b)=>(b.n.count||0)-(a.n.count||0));
+}
 function daysLabel(g){
   if(!Array.isArray(g.days)||!g.days.length)return "keinem Tag zugeordnet";
   if(g.days.length===7)return "täglich";
@@ -770,10 +843,52 @@ function render(){
 
   renderCalendar();
   renderMissed();
+  renderNeeds();
   renderFocus();
   renderDay();
   renderGroupManager();
   renderFocusManager();
+}
+
+function renderNeeds(){
+  const box=document.getElementById("needsBox");
+  const list=document.getElementById("needsList");
+  const moreBtn=document.getElementById("needsMore");
+  const all=allNeeds();
+  const open=all.filter(x=>x.n.count>0);
+  if(!open.length){box.style.display="none";return;}
+  box.style.display="";
+  document.getElementById("needsCount").textContent=open.length;
+  const show=needsExpanded?open:open.slice(0,3);
+  list.innerHTML="";
+  show.forEach(({g,s,n})=>{
+    const el=document.createElement("div");el.className="nrow";
+    const sub=[esc(g.name),needSpanLabel(n),
+      n.resolved?n.resolved+"× schon aufgearbeitet":""].filter(Boolean).join(" · ");
+    el.innerHTML='<div class="ntop"><span class="nname">'+esc(s.name)+
+        (s.vFrom?' <span style="font-weight:400;color:var(--text-dim);">'+s.vFrom+'–'+s.vTo+'</span>':'')+'</span>'+
+        '<span class="nbadge">⚑ '+n.count+'×</span></div>'+
+      '<div class="nsub">'+sub+'</div>'+
+      '<div class="nacts">'+
+        '<button class="minus">− eine weniger</button>'+
+        '<button class="prim">Fokus erstellen</button>'+
+        '<button class="ok">Erledigt</button>'+
+      '</div>';
+    el.querySelector(".minus").onclick=()=>unmarkNeed(s.id);
+    el.querySelector(".prim").onclick=()=>{
+      openFocusModal(null);
+      if(s.n){focusSel=[s.n];renderFocusMulti();updateFocusHint();
+        document.getElementById("focusTitleInput").value=s.name+" vertiefen";}
+    };
+    el.querySelector(".ok").onclick=()=>askConfirm(
+      "Fokusbedarf für „"+s.name+"“ aufheben? Der Zähler ("+n.count+"×) wird auf null gesetzt.",
+      ()=>resolveNeed(s.id),"Aufheben");
+    list.appendChild(el);
+  });
+  if(open.length>3){
+    moreBtn.style.display="";
+    moreBtn.textContent=needsExpanded?"Weniger anzeigen":"Mehr anzeigen ("+(open.length-3)+")";
+  }else moreBtn.style.display="none";
 }
 
 function renderFocus(){
@@ -923,14 +1038,17 @@ function renderDay(){
         s.vFrom?("Vers "+s.vFrom+"–"+s.vTo+(info?" von "+info.ayat:"")):(info?info.ayat+" Verse":""),
         s.p?("~"+fmtPages(s.p)+" S."):""
       ].filter(Boolean).join(" · ");
+      const nd=needOf(s.id);
       const mLabels=[mm.read?"gelesen":"",mm.memo?"auswendig":""].filter(Boolean).join(" + ");
       const mtag=mLabels?'<span class="mtag"> · '+mLabels+'</span>':"";
+      const ntag=nd.count?'<span class="ntag"> · ⚑ '+nd.count+'×</span>':"";
       el.innerHTML=
         '<div class="surah-main">'+
         (editing?'':'<div class="check">'+CHECK_SVG+'</div>')+
         '<div class="surah-info"><div class="surah-name">'+esc(s.name)+'</div>'+
-        '<div class="surah-num">'+esc(sub)+mtag+'</div></div>'+
+        '<div class="surah-num">'+esc(sub)+mtag+ntag+'</div></div>'+
         (editing?'':'<div class="surah-ar">'+esc(s.ar||"")+'</div>')+
+        (editing?'':'<button class="flagbtn'+(nd.count?' on':'')+'" title="Fokusbedarf">⚑'+(nd.count?'<span class="fnumsm">'+nd.count+'</span>':'')+'</button>')+
         (editing?'<div class="surah-tools">'+
           '<button class="stool up"'+(idx===0?" disabled":"")+'>↑</button>'+
           '<button class="stool down"'+(idx===g.surahs.length-1?" disabled":"")+'>↓</button>'+
@@ -954,6 +1072,8 @@ function renderDay(){
         el.querySelectorAll(".mbtn").forEach(b=>{
           b.onclick=(e)=>{e.stopPropagation();setMethod(s.id,b.dataset.m);};
         });
+        const fb=el.querySelector(".flagbtn");
+        if(fb)fb.onclick=(e)=>{e.stopPropagation();markNeed(s.id);};
       }
       list.appendChild(el);
     });
@@ -1136,7 +1256,7 @@ function resetGroupDay(gid){
   if(!Object.keys(state.checks[k]).length)delete state.checks[k];
   save();render();
 }
-function delSurah(gid,sid){const g=getGroup(gid);if(!g)return;g.surahs=g.surahs.filter(s=>s.id!==sid);save();render();}
+function delSurah(gid,sid){const g=getGroup(gid);if(!g)return;g.surahs=g.surahs.filter(s=>s.id!==sid);delete state.needs[sid];save();render();}
 function moveSurah(gid,i,dir){
   const g=getGroup(gid);if(!g)return;
   const j=i+dir;if(j<0||j>=g.surahs.length)return;
@@ -1531,6 +1651,7 @@ document.getElementById("undoCustom").onclick=()=>{
 };
 document.getElementById("jumpToday").onclick=()=>{selectedDate=new Date();calCursor=new Date();render();};
 document.getElementById("missedMore").onclick=()=>{missedExpanded=!missedExpanded;renderMissed();};
+document.getElementById("needsMore").onclick=()=>{needsExpanded=!needsExpanded;renderNeeds();};
 // ---- Farbschema ----
 const THEME_COLORS={gruen:"#0c1b18",violett:"#150f1f",blau:"#0b1622"};
 function applyTheme(t){
