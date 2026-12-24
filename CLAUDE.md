@@ -24,7 +24,7 @@ Der Fortschritt liegt auf dem Gerät (localStorage) und unter dem persönlichen 
 
 1. Ändern, dann `node bauen.mjs`, danach `tests/server.mjs`, `tests/browser.mjs`, `tests/offline.mjs` und
    `tests/funktionen.mjs` (je mit `node --no-warnings`, gleichzeitig möglich). Neue Funktion oder behobener Fehler:
-   Prüfung in `tests/funktionen.mjs` ergänzen.
+   Prüfung in `tests/funktionen.mjs` ergänzen. Dazu `tests/safari.mjs` für iPhones, Einrichtung steht oben in der Datei.
 2. Nur wenn alles durchläuft: auf `main` bringen, sofern die Person es freigegeben hat.
 3. Cloudflare Pages baut `main` selbst (`node bauen.mjs`, Ausgabe `dist`). Offene Apps laden die neue Version,
    sobald man in sie zurückkehrt.
@@ -39,6 +39,8 @@ offen sein können. Grenze: 1,9 MB pro Person (D1 erlaubt 2 MB), das reicht bei 
 
 ## Aufbau der Seite
 
+- Reihenfolge: Wochenzeile, Tagesliste, Fokus, dann Verwaltung. Die erste Surah muss beim Öffnen ohne Scrollen sichtbar
+  sein. «Woche», «Monat» und «Verpasst» klappen auf (`calMode`).
 - Genau ein `<script>` in `index.html` und keine Klicks im HTML (`onclick=`): `bauen.mjs` lässt über die
   Content-Security-Policy nur dieses eine Skript zu, alles andere sperrt der Browser.
 - Namen der Suren kommen aus `SURAH_DB` (`nameVon()`, `arVon()`). Gespeicherte Namen zählen nur bei eigenen Einträgen.

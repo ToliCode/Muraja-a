@@ -47,11 +47,28 @@ const pruefungen = {
     assert.equal(await p.textContent('#dayBadge'), 'Heute'); assert.match(await p.textContent('#todayLabel'), /Freitag, 25/);
     assert.equal(await p.inputValue('#groupNameInput'), 'Offen', 'angefangene Eingabe bleibt'); await p.keyboard.press('Escape');
     await p.click('.surah-tap'); assert.equal(await p.haken('2026-12-25'), 'b1'); assert.equal(await p.haken('2026-12-24'), 'a1,a2');
+    assert.equal(await p.textContent('#missedBtn'), 'Verpasst 2'); await p.click('#missedBtn');
     await p.click('.mrow'); assert.match(await p.textContent('#todayLabel'), /Dienstag, 15/);
     assert.ok(await p.locator('#dayCard').evaluate(x => Math.abs(x.getBoundingClientRect().top) < 40), 'springt zur Liste');
     await p.zurueck('2026-12-25T07:20:00'); assert.match(await p.textContent('#todayLabel'), /Dienstag, 15/, 'nachholen: gewählter Tag bleibt');
     await p.click('#jumpToday2'); assert.match(await p.textContent('#todayLabel'), /Freitag, 25/);
     ok('neuer Tag: Häkchen landen am richtigen Tag');
+  },
+  async tagesliste() {
+    const p = await app(stand({ focus: [{ id: 'f1', title: 'Vertiefen', items: [surah('x', 67, 'Al-Mulk', 2.5)], mode: 'open', days: [], start: '2026-12-01', date: null }] }));
+    const oben = w => p.locator(w).first().evaluate(x => x.getBoundingClientRect().top + scrollY);
+    assert.ok(await oben('.surah') < 640, 'die erste Surah ist ohne Scrollen da'); assert.equal(await p.locator('.cal-cell').count(), 7);
+    await p.click('#zumFokus'); assert.ok(await p.locator('#focusBox').evaluate(x => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }), 'springt zum Fokus');
+    for (const [m, w, n] of [['week', '.wkrow', 7], ['month', '.cal-cell:not(.leer)', 31]]) {
+      await p.click(`[data-mode=${m}]`); assert.equal(await p.locator(w).count(), n); await p.locator(w).nth(m === 'week' ? 1 : 20).click();
+      assert.equal(await p.locator('.cal-cell').count(), 7, 'Tag gewählt, Kalender klappt zu'); assert.match(await p.textContent('#todayLabel'), /Montag, 21/); assert.ok(!await p.isVisible('#zumFokus'));
+      await p.click('#jumpToday2'); assert.match(await p.textContent('#todayLabel'), /Donnerstag, 24/);
+    }
+    await p.click('[data-mode=week]'); await p.click('[data-mode=week]'); assert.equal(await p.locator('.wkrow').count(), 0, 'nochmals tippen klappt zu');
+    assert.ok(!await p.isVisible('#missedBox')); await p.click('#missedBtn'); assert.equal(await p.locator('.mrow').count(), 2);
+    for (const [t, ids] of [[15, ['a1', 'a2']], [14, ['b2']]]) { await p.click(`.mrow[data-f="v2026-12-${t}"]`); for (const i of ids) await p.click(`[data-f=s${i}]`); }
+    assert.ok(!await p.isVisible('#missedBtn') && !await p.isVisible('#missedBox'), 'alles nachgeholt');
+    ok('Tagesliste oben, Kalender klappt auf und zu, Verpasstes nachholen');
   },
   async wochenplan() {
     const p = await app(), vorher = await p.tage(); assert.equal(vorher.split(' ').filter(x => x === '2/2').length, 21);
@@ -71,7 +88,7 @@ const pruefungen = {
 
     const alt = stand(); alt.groups[0].days = [1, 3, 5]; alt.groups[1].days = [0, 2, 4, 6];   // Plan vor diesem Update getauscht
     const q = await app(alt); assert.equal((await q.tage()).split(' ').filter(x => x === '2/2').length, 21);
-    await q.locator('.wkrow').nth(2).click(); assert.equal(await q.textContent('#suggestText'), 'Abgehakt: Tag A · nach Wochentag wäre es: Tag B');
+    await q.click('[data-d="2026-12-22"]'); assert.equal(await q.textContent('#suggestText'), 'Abgehakt: Tag A · nach Wochentag wäre es: Tag B');
     ok('früher Erledigtes zählt auch nach einem alten Planwechsel');
   },
   async gruppen() {
@@ -98,7 +115,7 @@ const pruefungen = {
     assert.equal(await p.evaluate(() => getGroup('a').surahs.map(s => s.n).join()), '68,67,66,36,2,2', 'eingeordnet wie die Gruppe (absteigend), nichts doppelt');
     await p.click('.edit-toggle'); await p.locator('.surah:has-text("Al-Mulk") .ed').click(); assert.equal(await p.inputValue('#surahPagesInput'), '8,5', 'eigener Wert bleibt'); await p.click('#saveSurahBtn');
     assert.equal(await eintrag({ n: 67 }), 8.5);
-    await p.locator('.wkrow').nth(1).click(); await p.click('.add-btn'); assert.match(await p.textContent('#surahAbHint'), /Zählt ab Montag, 21/);
+    await p.click('[data-d="2026-12-21"]'); await p.click('.add-btn'); assert.match(await p.textContent('#surahAbHint'), /Zählt ab Montag, 21/);
     ok('Suren eintragen, Seiten rechnen, nichts doppelt');
   },
   async fokus() {
@@ -106,7 +123,7 @@ const pruefungen = {
     assert.match(await p.textContent('.nsub'), /zuletzt 24. Dez. · über 2 Wochen/);
     await p.locator('.nrow:has-text("Dua") .prim').click(); await p.click('#saveFocusBtn');
     await p.locator('.nrow:has-text("Baqarah") .prim').click(); assert.equal(await p.inputValue('#focusTitleInput'), 'Al-Baqarah 1–50 vertiefen');
-    assert.match(await p.textContent('#focusSelHint'), /1 ausgewählt · 50 Verse/); await p.click('[data-mode=weekdays]');
+    assert.match(await p.textContent('#focusSelHint'), /1 ausgewählt · 50 Verse/); await p.click('#focusModeSeg [data-mode=weekdays]');
     await p.click('#focusWdPick button:has-text("Do")'); await p.click('#saveFocusBtn');
     assert.deepEqual(await p.evaluate(() => state.focus.map(f => focusContentLabel(f))), ['Dua', 'Al-Baqarah 1–50']);
     await p.locator('.fitem:has-text("Baqarah") .fbtn').first().click();
@@ -156,7 +173,7 @@ const pruefungen = {
       lang.dayGroups = { '2026-12-24': ['a', 'b'] };
       const p = await app(lang, { breite: 320 });
       const zuBreit = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      assert.ok(await zuBreit() <= 0, 'nichts ragt über den Rand'); await p.click('.edit-toggle'); await p.click('[data-mode=month]'); assert.ok(await zuBreit() <= 0);
+      assert.ok(await zuBreit() <= 0, 'nichts ragt über den Rand'); await p.click('.edit-toggle'); for (const m of ['week', 'missed', 'month']) { await p.click(`[data-mode=${m}]`); await p.click('#calPrev'); assert.ok(await p.isVisible('#jumpToday')); assert.ok(await zuBreit() <= 0, m); }
       const schwach = await p.evaluate(() => {
         const s = getComputedStyle(document.body), hell = f => { const [r, g, b] = f.match(/\w\w/g).map(x => { x = parseInt(x, 16) / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
         const v = n => { const w = s.getPropertyValue('--' + n).trim(); if (!/^#\w{6}$/.test(w)) throw new Error(n + ' ist keine Farbe: ' + w); return hell(w); };

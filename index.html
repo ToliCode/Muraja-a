@@ -45,29 +45,31 @@
     padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-font-smoothing:antialiased;}
   .wrap{max-width:560px;margin:0 auto;padding:20px 16px 60px;}
 
-  header{margin-bottom:16px;}
+  header{margin-bottom:14px;}
   .eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--sand-dim);font-weight:600;margin-bottom:6px;}
   h1{font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.1;}
-  .day-head{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:32px;}
+  .day-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
   .day-badge{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:5px 11px;border-radius:99px;}
   .day-badge.today{background:var(--accent);color:var(--on-accent);}
   .day-badge.other{background:var(--surface-2);color:var(--sand-dim);border:1px solid var(--line);}
   .jump-today{background:transparent;border:1px solid var(--line);color:var(--accent-soft);font:inherit;font-size:12px;font-weight:600;padding:7px 13px;border-radius:99px;cursor:pointer;}
-  .dates{margin-top:8px;display:flex;flex-direction:column;gap:2px;}
-  .date-greg{font-size:14px;color:var(--text-dim);}
+  .jump-today.gold{border-color:rgba(217,177,78,.4);color:var(--gold);}
+  .date-greg{font-size:14px;color:var(--text-dim);margin-top:2px;}
   .date-hijri{font-size:15px;color:var(--gold);font-weight:600;}
   .date-hijri .latin{color:var(--sand-dim);font-weight:400;}
 
   /* Calendar */
-  .cal{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:16px;}
-  .cal-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}
+  .cal{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:14px;}
+  .cal-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
   .cal-title{font-size:15px;font-weight:700;text-align:center;flex:1;min-width:0;}
   .cal-title .htitle{color:var(--gold);display:block;}
   .cal-title .gtitle{color:var(--text-dim);font-size:12px;font-weight:400;display:block;margin-top:1px;}
   .cal-nav{background:var(--surface-2);border:1px solid var(--line);color:var(--text);width:40px;height:40px;border-radius:10px;font-size:20px;line-height:1;cursor:pointer;flex-shrink:0;}
   .cal-nav:disabled{opacity:.25;}
-  .cal-modes{display:flex;gap:6px;margin-bottom:12px;}
-  .cal-modes button{flex:1;background:transparent;border:1px solid var(--line);color:var(--text-dim);font:inherit;font-size:13px;font-weight:600;padding:8px;border-radius:9px;cursor:pointer;}
+  .cal-modes{display:flex;gap:6px;margin-bottom:10px;}
+  .cal-modes button{flex:1 1 auto;background:transparent;border:1px solid var(--line);color:var(--text-dim);font:inherit;font-size:13px;font-weight:600;padding:8px 6px;border-radius:9px;cursor:pointer;white-space:nowrap;}
+  .cal-modes .jump-today{color:var(--accent-soft);}
+  .cnt{background:var(--red);color:#2a0d09;font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;margin-left:3px;}
   .cal-modes button.active{background:var(--surface-2);border-color:var(--accent);color:var(--text);}
 
   .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;}
@@ -76,9 +78,9 @@
     flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;
     cursor:pointer;background:var(--bg);overflow:hidden;}
   .cal-cell.leer{background:transparent;cursor:default;}
-  .cal-cell .gtag{font-size:10px;font-weight:700;color:var(--sand-dim);line-height:1.1;height:11px;overflow:hidden;max-width:100%;}
+  .cal-cell .gtag{font-size:11px;font-weight:700;color:var(--sand-dim);line-height:1.1;height:12px;overflow:hidden;max-width:100%;}
   .cal-cell .hd{font-size:15px;font-weight:600;line-height:1;}
-  .cal-cell .gd{font-size:10px;color:var(--text-dim);line-height:1;}
+  .cal-cell .gd{font-size:11px;color:var(--text-dim);line-height:1;}
   .cal-cell .stat{width:6px;height:6px;border-radius:99px;margin-top:1px;background:transparent;}
   .cal-cell .stat.none{background:var(--line);}
   .cal-cell .stat.done{background:var(--accent);}
@@ -119,9 +121,7 @@
   /* Missed */
   .missed{background:rgba(224,122,107,.07);border:1px solid rgba(224,122,107,.35);
     border-radius:var(--radius);padding:14px;margin-bottom:16px;}
-  .missed h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:10px;
-    display:flex;align-items:center;gap:8px;}
-  .missed h2 .cnt{background:var(--red);color:#2a0d09;font-size:11px;padding:1px 8px;border-radius:99px;letter-spacing:0;}
+  .missed h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:10px;}
   .mrow:last-child{margin-bottom:0;}
   .mrow{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);
     border-radius:10px;padding:10px 12px;cursor:pointer;margin-bottom:6px;}
@@ -136,7 +136,7 @@
   .today-top{margin-bottom:12px;}
   .today-label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px;font-weight:700;margin-bottom:11px;}
   .today-label .wd-ar{color:var(--gold);font-weight:600;}
-  .today-label .jump-today{margin-left:auto;}
+  .today-label h2{flex:1 0 auto;}
   .wd-mark{color:var(--gold);margin-left:5px;font-size:15px;line-height:1;}
   .switch button.active .wd-mark{color:var(--on-accent);opacity:.7;}
   .undo-custom{background:transparent;border:1px solid var(--line);color:var(--accent-soft);
@@ -345,7 +345,7 @@
 
   /* Fokus */
   .focus-box{background:rgba(217,177,78,.07);border:1px solid rgba(217,177,78,.35);
-    border-radius:var(--radius);padding:14px;margin-bottom:16px;}
+    border-radius:var(--radius);padding:14px;margin-bottom:16px;scroll-margin-top:12px;}
   .focus-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
   .focus-head h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);
     font-weight:700;display:flex;align-items:center;gap:8px;}
@@ -392,7 +392,8 @@
     .surah-tap{gap:8px;padding-left:10px;} .surah-main{gap:8px;padding-right:8px;}
     .surah-ar{font-size:17px;} .flagbtn{min-width:34px;}
     .wkday{width:68px;} .wkde{font-size:12px;} .wkrow{gap:7px;padding:10px;}
-    .stool{width:32px;} .cal-cell .gtag{font-size:9px;}
+    .stool{width:32px;} .cal-cell .gtag{font-size:10px;}
+    h1{font-size:23px;} .cal-modes{gap:5px;} .cal-modes button{font-size:12px;padding:8px 3px;}
   }
 </style>
 </head>
@@ -400,15 +401,12 @@
 <main class="wrap">
   <header>
     <div class="eyebrow">Murāja'a · Wiederholung</div>
-    <h1>Quran Revision</h1>
     <div class="day-head">
+      <h1>Quran Revision</h1>
       <span class="day-badge today" id="dayBadge">Heute</span>
-      <button class="jump-today" id="jumpToday" style="display:none;">↩ Heute</button>
     </div>
-    <div class="dates">
-      <div class="date-hijri" id="dateHijri"></div>
-      <div class="date-greg" id="dateGreg"></div>
-    </div>
+    <div class="date-hijri" id="dateHijri"></div>
+    <div class="date-greg" id="dateGreg"></div>
   </header>
 
   <div class="sync-box top" id="syncTop" style="display:none;"></div>
@@ -420,11 +418,13 @@
       <button class="cal-nav" id="calNext" aria-label="Weiter">›</button>
     </div>
     <div class="cal-modes">
-      <button data-mode="week" class="active">Woche</button>
+      <button data-mode="week">Woche</button>
       <button data-mode="month">Monat</button>
+      <button data-mode="missed" id="missedBtn">Verpasst <span class="cnt" id="missedCount">0</span></button>
+      <button class="jump-today" id="jumpToday" style="display:none;">↩ Heute</button>
     </div>
     <div id="calBody"></div>
-    <div class="cal-legend">
+    <div class="cal-legend" id="calLegend">
       <span><i class="lg done"></i>fertig</span>
       <span><i class="lg partial"></i>teilweise</span>
       <span><i class="lg none"></i>offen</span>
@@ -432,22 +432,14 @@
   </div>
 
   <div class="missed" id="missedBox" style="display:none;">
-    <h2>Verpasst <span class="cnt" id="missedCount">0</span></h2>
+    <h2>Verpasste Tage</h2>
     <div id="missedList"></div>
     <button class="more-btn" id="missedMore" style="display:none;">Mehr anzeigen</button>
   </div>
 
-  <div class="focus-box" id="focusBox" style="display:none;">
-    <div class="focus-head">
-      <h2>Fokus <span class="fcnt" id="focusCount">0</span></h2>
-      <button class="focus-add-sm" id="focusAddTop">+ Neu</button>
-    </div>
-    <div id="focusList"></div>
-  </div>
-
   <div class="today-card" id="dayCard">
     <div class="today-top">
-      <div class="today-label"><h2 id="todayLabel" style="font:inherit;"></h2><button class="jump-today" id="jumpToday2">↩ Heute</button></div>
+      <div class="today-label"><h2 id="todayLabel" style="font:inherit;"></h2><button class="jump-today" id="jumpToday2">↩ Heute</button><button class="jump-today gold" id="zumFokus"></button></div>
       <div class="switch" id="switch"></div>
       <div class="suggest-note" id="suggestNote"><span class="dot"></span><span id="suggestText"></span>
         <button class="undo-custom" id="undoCustom" style="display:none;">↺ Standard</button>
@@ -460,6 +452,14 @@
     </div>
 
     <div id="dayBlocks"></div>
+  </div>
+
+  <div class="focus-box" id="focusBox" style="display:none;">
+    <div class="focus-head">
+      <h2>Fokus <span class="fcnt" id="focusCount">0</span></h2>
+      <button class="focus-add-sm" id="focusAddTop">+ Neu</button>
+    </div>
+    <div id="focusList"></div>
   </div>
 
   <div class="needs-box" id="needsBox" style="display:none;">
@@ -874,7 +874,7 @@ function listeZusammen(b,l,r){
 }
 
 let selectedDate=new Date();
-let calMode="week";
+let calMode="";   // "" = nur die Wochenzeile, sonst aufgeklappt: week, month oder missed
 let calCursor=new Date();
 let missedExpanded=false;
 let needsExpanded=false;
@@ -1164,7 +1164,8 @@ function renderNeeds(){
 function renderFocus(){
   const box=document.getElementById("focusBox");
   const list=document.getElementById("focusList");
-  const active=focusFor(selectedDate);
+  const active=focusFor(selectedDate),hin=document.getElementById("zumFokus");
+  hin.style.display=active.length&&selKey()===todayKey()?"":"none";hin.textContent="Fokus "+active.length+" ↓";
   if(!active.length){box.style.display="none";return;}
   box.style.display="";
   document.getElementById("focusCount").textContent=active.length;
@@ -1406,8 +1407,8 @@ function renderMissed(){
   const list=document.getElementById("missedList");
   const moreBtn=document.getElementById("missedMore");
   const days=missedDays();
-  if(!days.length){box.style.display="none";return;}
-  box.style.display="";
+  document.getElementById("missedBtn").style.display=days.length?"":"none";
+  box.style.display=days.length&&calMode==="missed"?"":"none";
   document.getElementById("missedCount").textContent=days.length;
   const show=missedExpanded?days:days.slice(0,3);
   list.innerHTML="";
@@ -1428,12 +1429,13 @@ function renderMissed(){
 
 // ---- Calendar ----
 function renderCalendar(){
-  aktivSetzen(".cal-modes button",b=>b.dataset.mode===calMode);
+  aktivSetzen(".cal-modes [data-mode]",b=>b.dataset.mode===calMode);
   const monat=calMode==="month";
   const sichtbar=monat?keyOf(calCursor).slice(0,7)===todayKey().slice(0,7):isSameDay(startOfWeek(calCursor),startOfWeek(new Date()));
-  document.getElementById("jumpToday").style.display=sichtbar&&selKey()===todayKey()?"none":"";
+  document.getElementById("jumpToday").style.display=sichtbar?"none":"";
+  document.getElementById("calLegend").style.display=calMode==="week"||monat?"":"none";
   const body=document.getElementById("calBody");
-  if(monat)renderMonth(body);else renderWeek(body);
+  if(monat)renderMonth(body);else if(calMode==="week")renderWeek(body);else renderZeile(body);
   body.querySelectorAll("[data-d]").forEach(c=>c.onclick=()=>selectDay(parseKey(c.dataset.d)));
 }
 function kalenderTitel(a,b,tage,text){
@@ -1444,30 +1446,34 @@ function tagAttribute(cls,d,t){ // gemeinsame Angaben für Wochenzeile und Monat
   return ' class="'+cls+(heute?" today":"")+(sel?" sel":"")+'" data-d="'+k+'" data-f="t'+k+'" role="button" tabindex="0" aria-pressed="'+sel+'"'+(heute?' aria-current="date"':'')+
     ' aria-label="'+esc([langDatum.format(d),hijriText(hijri(d)),namen(t.ids),t.total?t.done+" von "+t.total+" erledigt":""].filter(Boolean).join(", "))+'"';
 }
+function tagFeld(d){
+  const t=dayTotals(d),h=hijri(d).t,tag=t.ids.length>1?t.ids.length+"×":t.ids.length?shortName(getGroup(t.ids[0]).name):"";
+  return '<div'+tagAttribute("cal-cell",d,t)+'><span class="gtag">'+esc(tag)+'</span><span class="hd">'+(h||d.getDate())+'</span>'+
+    '<span class="gd">'+d.getDate()+'</span><span class="stat '+t.st+'"></span></div>';
+}
+function wochentage(){return WD.map(x=>'<div class="cal-dow">'+x.kurz+'</div>').join("");}
+function wochenStart(){ // setzt auch den Titel
+  const start=startOfWeek(calCursor),end=addDays(start,6),jahr=start.getFullYear()!==end.getFullYear();
+  kalenderTitel(start,end,true,(start.getMonth()===end.getMonth()?start.getDate()+".":kurzDatum.format(start)+(jahr?" "+start.getFullYear():""))+
+    " – "+kurzDatum.format(end)+" "+end.getFullYear());
+  return start;
+}
+function renderZeile(body){
+  const start=wochenStart();
+  body.innerHTML='<div class="cal-grid">'+wochentage()+WD.map((x,i)=>tagFeld(addDays(start,i))).join("")+'</div>';
+}
 function renderMonth(body){
   const y=calCursor.getFullYear(),m=calCursor.getMonth();
   const first=new Date(y,m,1),last=new Date(y,m+1,0);
   kalenderTitel(first,last,false,first.toLocaleDateString("de-CH",{month:"long",year:"numeric"}));
-  let html='<div class="cal-grid">';
-  WD.forEach(x=>html+='<div class="cal-dow">'+x.kurz+'</div>');
+  let html='<div class="cal-grid">'+wochentage();
   for(let i=0;i<first.getDay();i++)html+='<div class="cal-cell leer"></div>';
-  for(let day=1;day<=last.getDate();day++){
-    const d=new Date(y,m,day),t=dayTotals(d);
-    const tag=t.ids.length>1?t.ids.length+"×":t.ids.length?shortName(getGroup(t.ids[0]).name):"";
-    html+='<div'+tagAttribute("cal-cell",d,t)+'>'+
-      '<span class="gtag">'+esc(tag)+'</span>'+
-      '<span class="hd">'+(hijri(d).t||day)+'</span>'+
-      '<span class="gd">'+day+'</span>'+
-      '<span class="stat '+t.st+'"></span></div>';
-  }
+  for(let day=1;day<=last.getDate();day++)html+=tagFeld(new Date(y,m,day));
   body.innerHTML=html+'</div>';
 }
 function startOfWeek(d){const x=startOfDay(d);x.setDate(x.getDate()-x.getDay());return x;}
 function renderWeek(body){
-  const start=startOfWeek(calCursor),end=addDays(start,6);
-  const jahr=start.getFullYear()!==end.getFullYear();
-  kalenderTitel(start,end,true,(start.getMonth()===end.getMonth()?start.getDate()+".":kurzDatum.format(start)+(jahr?" "+start.getFullYear():""))+
-    " – "+kurzDatum.format(end)+" "+end.getFullYear());
+  const start=wochenStart();
   let html='<div class="wk">';
   for(let i=0;i<7;i++){
     const d=addDays(start,i),w=WD[i],t=dayTotals(d),h=hijri(d);
@@ -1485,10 +1491,13 @@ function renderWeek(body){
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function shortName(n){const m=String(n).match(/([A-Za-z0-9\u00C0-\u017F]+)\s*$/);return(m?m[1]:n).slice(0,4);}
 function selectDay(d,zurListe){
-  selectedDate=new Date(d);calCursor=new Date(d);render();
-  const behavior=matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";
-  if(zurListe)document.getElementById("dayCard").scrollIntoView({behavior});else window.scrollTo({top:0,behavior});
+  selectedDate=new Date(d);calCursor=new Date(d);
+  if(calMode!=="missed")calMode="";   // Tag gewählt: Kalender zuklappen, die Liste steht gleich darunter
+  render();
+  if(zurListe)zeig("dayCard");else window.scrollTo({top:0,behavior:sanft()});
 }
+function sanft(){return matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";}
+function zeig(id){document.getElementById(id).scrollIntoView({behavior:sanft()});}
 function toggle(id){
   const k=selKey();
   if(!state.checks[k])state.checks[k]={};
@@ -1991,11 +2000,14 @@ document.getElementById("calNext").onclick=()=>{
   else calCursor=addDays(startOfWeek(calCursor),7);
   renderCalendar();
 };
-document.querySelectorAll(".cal-modes button").forEach(b=>b.onclick=()=>{calMode=b.dataset.mode;renderCalendar();});
+document.querySelectorAll(".cal-modes [data-mode]").forEach(b=>b.onclick=()=>{
+  calMode=calMode===b.dataset.mode?"":b.dataset.mode;renderCalendar();renderMissed();   // nochmals tippen klappt zu
+});
 document.getElementById("undoCustom").onclick=()=>{
   delete state.dayGroups[selKey()];save();render();
 };
 document.getElementById("jumpToday").onclick=document.getElementById("jumpToday2").onclick=heuteWaehlen;
+document.getElementById("zumFokus").onclick=()=>zeig("focusBox");
 document.getElementById("missedMore").onclick=()=>{missedExpanded=!missedExpanded;renderMissed();};
 document.getElementById("needsMore").onclick=()=>{needsExpanded=!needsExpanded;renderNeeds();};
 // ---- Farbschema ----
