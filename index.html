@@ -2257,7 +2257,8 @@ load();applyTheme(state.theme);render();
   codeAnlegen();renderSync();sync();
   if(c&&API&&!ALT)verbinden(c,t=>{openCodeModal();document.getElementById("codeInput").value=codeSchoen(c);document.getElementById("codeError").textContent=t;});
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-  if(VERSION!=="dev"&&"serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});  // öffnet auch ohne Internet
+  // Öffnet auch ohne Internet. Nicht sofort: Lädt die Seite währenddessen neu, bleibt die Einrichtung in Safari hängen.
+  if(VERSION!=="dev"&&"serviceWorker"in navigator)setTimeout(()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}),1000);
 })();
 </script>
 </body>
