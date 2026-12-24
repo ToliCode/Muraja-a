@@ -20,6 +20,7 @@ Die Beschriftungen im Dashboard können leicht abweichen. Voraussetzung: Diese D
 1. Workers & Pages → `muraja` → Settings → Bindings (Umgebung «Production») → Add → D1 database.
 2. Variable name `DB` (gross geschrieben), Datenbank `muraja` → Save.
 3. Deployments → neuste Veröffentlichung → drei Punkte → Retry deployment. Erst danach gilt die Verbindung.
+   Nur den neusten Eintrag wiederholen: Retry baut immer den Stand des gewählten Eintrags.
 
 ## 4. Prüfen
 `https://<name>.pages.dev/api/stand` öffnen: `{"status":"bereit"}` heisst alles gut.

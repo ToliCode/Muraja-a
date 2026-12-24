@@ -1907,7 +1907,7 @@ document.getElementById("resetBtn").onclick=()=>{
 
 // ---- Sicherung mit persönlichem Code ----
 const VERSION="dev";                  // setzt bauen.mjs ein
-const NEUE_ADRESSE="";                // Adresse der App auf Cloudflare, z. B. https://name.pages.dev
+const NEUE_ADRESSE="https://muraja.pages.dev";   // Adresse der App auf Cloudflare
 const ALT=location.hostname.endsWith(".github.io");   // bisherige Adresse
 const API=ALT?(NEUE_ADRESSE&&NEUE_ADRESSE+"/api/stand"):(location.protocol.startsWith("http")?"/api/stand":"");
 let gesendet=null;                    // zuletzt abgeschickter Stand, falls die Antwort verloren geht
