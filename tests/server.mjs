@@ -1,12 +1,13 @@
 /* Prüft functions/api/stand.js: node tests/server.mjs */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { onRequest } from '../functions/api/stand.js';
 import { d1 } from './d1.mjs';
 
 const DB = d1(), C = 'ABCDEFGH2345';
 const ruf = async (method, kopf = {}, body, env = { DB }) => {
-  const r = await onRequest({ env, request: new Request('https://x.test/api/stand', { method, headers: kopf, body: body && JSON.stringify(body) }) });
+  const r = await onRequest({ env, request: new Request('https://x.test/api/stand', { method, headers: kopf, body: body && (body instanceof Uint8Array ? body : JSON.stringify(body)) }) });
   return { status: r.status, kopf: r.headers, ...(r.status === 204 ? {} : await r.json()) };
 };
 const stand = (n) => JSON.stringify({ groups: [], checks: { ['t' + n]: { a: true } } });
@@ -28,8 +29,21 @@ assert.equal((await ruf('GET', { 'x-code': C })).daten, stand(2));
 const gleich = await ruf('GET', { 'x-code': C, 'x-version': '2' });
 assert.equal(gleich.version, 2); assert.equal(gleich.daten, undefined);
 
-for (const d of ['x', '[]', '{}', '{"groups":[]}', 5, '"' + 'a'.repeat(900001) + '"']) assert.equal((await put(2, d)).status, 400);
+for (const d of ['x', '[]', '{}', '{"groups":[]}', 5, JSON.stringify({ groups: [], checks: {}, x: 'ä'.repeat(950000) })]) assert.equal((await put(2, d)).status, 400);
 assert.equal((await ruf('DELETE', { 'x-code': C })).status, 405);
+
+/* Gepackt gesendet, auch nach vielen Jahren Nutzung */
+const zip = (inhalt, c = 'GEPACKT23456') => ruf('PUT', { 'x-code': c, 'content-type': 'application/gzip' }, gzipSync(inhalt));
+const gross = JSON.stringify({ groups: [{ id: 'a', name: 'البقرة' }], checks: Object.fromEntries(Array.from({ length: 40000 }, (_, i) => ['t' + i, { ['s' + i]: 'both' }])) });
+assert.ok(gross.length > 1e6);
+assert.equal((await zip(JSON.stringify({ basis: 0, daten: gross }))).version, 1);
+assert.equal((await ruf('GET', { 'x-code': 'GEPACKT23456' })).daten, gross, 'gepackt gesendet, gleich gespeichert');
+assert.equal((await zip(JSON.stringify({ basis: 0, daten: stand(1) }))).status, 409);
+assert.equal((await zip('kein JSON')).status, 400);
+assert.equal((await zip(JSON.stringify({ basis: 1, daten: ' '.repeat(3e7) }))).status, 400, 'zu gross zum Entpacken');
+assert.equal((await ruf('PUT', { 'x-code': C, 'content-type': 'application/gzip' }, new Uint8Array([1, 2, 3]))).status, 400);
+assert.equal((await ruf('PUT', { 'x-code': C })).status, 400, 'ohne Inhalt');
+DB.roh.exec("DELETE FROM staende WHERE version = 1; DELETE FROM verlauf WHERE length(daten) > 1000000");
 
 const v = DB.roh.prepare('SELECT * FROM verlauf').all();
 assert.equal(v.length, 1); assert.equal(v[0].daten, stand(2), 'Verlauf hält den letzten Stand des Tages');

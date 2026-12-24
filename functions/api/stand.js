@@ -4,12 +4,13 @@
    GET /api/stand              ohne Code: Selbsttest der Einrichtung
    GET /api/stand  X-Code      liefert { version, zeit, daten }; daten fehlt, wenn X-Version schon aktuell ist
    PUT /api/stand  X-Code      { basis, daten } speichert nur, wenn «basis» noch die aktuelle Version ist,
-                               sonst 409 mit dem aktuellen Stand (die App führt dann zusammen)
+                               sonst 409 mit dem aktuellen Stand (die App führt dann zusammen).
+                               Mit content-type application/gzip auch gepackt.
 
    Der Code steht nur als SHA-256 in der Datenbank. */
 
 const ALTE_ADRESSE = 'https://tolicode.github.io';   // bis alle umgezogen sind
-const MAX_ZEICHEN = 900000;                           // D1 erlaubt 2 MB pro Zeile
+const MAX_BYTES = 1900000;                            // D1 erlaubt 2 MB pro Zeile, reicht für viele Jahre
 const NEUE_CODES_PRO_TAG = 200;                       // Schutz vor Müll-Einträgen
 const VERLAUF_TAGE = 30;
 
@@ -33,8 +34,22 @@ async function kennung(code) {
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+/* Liest den Inhalt, auch gepackt, und hört auf, bevor er den Speicher füllt */
+async function inhalt(request) {
+  const zip = request.headers.get('content-type') === 'application/gzip';
+  const leser = (zip ? request.body.pipeThrough(new DecompressionStream('gzip')) : request.body).getReader();
+  const zeichen = new TextDecoder();
+  let text = '', n = 0;
+  for (;;) {
+    const { done, value } = await leser.read();
+    if (done) return JSON.parse(text + zeichen.decode());
+    if ((n += value.length) > 2 * MAX_BYTES) { leser.cancel().catch(() => {}); return null; }
+    text += zeichen.decode(value, { stream: true });
+  }
+}
+
 function gueltig(daten) {
-  if (typeof daten !== 'string' || daten.length > MAX_ZEICHEN) return false;
+  if (typeof daten !== 'string' || new TextEncoder().encode(daten).length > MAX_BYTES) return false;
   try {
     const d = JSON.parse(daten);
     return !!d && typeof d === 'object' && Array.isArray(d.groups) && !!d.checks && typeof d.checks === 'object';
@@ -61,7 +76,7 @@ async function bearbeiten(request, env) {
 
   if (request.method !== 'PUT') return [405, { fehler: 'Nur GET und PUT' }];
   let k;
-  try { k = await request.json(); } catch (e) { k = null; }
+  try { k = await inhalt(request); } catch (e) { k = null; }
   if (!k || !Number.isInteger(k.basis) || k.basis < 0 || !gueltig(k.daten)) return [400, { fehler: 'Daten ungültig' }];
 
   const zeit = new Date().toISOString(), tag = zeit.slice(0, 10);

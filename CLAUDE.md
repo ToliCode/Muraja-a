@@ -31,6 +31,12 @@ Der Fortschritt liegt auf dem Gerät (localStorage) und unter dem persönlichen 
 
 Andere Branches ergeben Vorschau-Adressen ohne Datenbank: Dort lässt sich das Aussehen prüfen, nicht die Sicherung.
 
+## Sicherung
+
+`stand.js` nimmt JSON und gepackte Stände an (`application/gzip`, ab 20 KB). Beides muss bleiben, solange ältere Versionen
+offen sein können. Grenze: 1,9 MB pro Person (D1 erlaubt 2 MB), das reicht bei 40 Suren am Tag gut 4 Jahre. Vorher
+`checks` aufteilen, sonst bleibt die Sicherung stehen.
+
 ## Aufbau der Seite
 
 - Genau ein `<script>` in `index.html` und keine Klicks im HTML (`onclick=`): `bauen.mjs` lässt über die

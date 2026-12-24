@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, copyFileSync, cpSync, mkdirSync, rmSync } 
 import { createHash } from 'node:crypto';
 
 const pfad = n => new URL(n, import.meta.url);
-const html = readFileSync(pfad('index.html'), 'utf8');
+const html = readFileSync(pfad('index.html'), 'utf8').replace(/\r\n?/g, '\n');   // sonst passt die Prüfsumme des Skripts nicht
 
 const einmal = (text, warum) => {
   if (html.split(text).length !== 2) { console.error(`Abbruch: «${text}» muss genau einmal vorkommen. ${warum}`); process.exit(1); }

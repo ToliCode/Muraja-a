@@ -23,7 +23,9 @@ async function geraet(stand, start = NEU + '/') {
     const q = route.request(), u = new URL(q.url());
     if (u.pathname === '/api/stand' && u.origin === NEU) {
       if (netz.aus) return route.abort();
-      const r = await onRequest({ env: { DB }, request: new Request(q.url(), { method: q.method(), headers: q.headers(), body: q.postData() ?? undefined }) });
+      if (netz.ohneZip && q.headers()['content-type'] === 'application/gzip') return route.fulfill({ status: 400, json: { fehler: 'Daten ungültig' } });
+      const r = await onRequest({ env: { DB }, request: new Request(q.url(), { method: q.method(), headers: q.headers(), body: q.postDataBuffer() ?? undefined }) });
+      if (q.method() === 'PUT') { netz.art = q.headers()['content-type']; netz.bytes = q.postDataBuffer().length; }
       if (netz.stumm) return route.abort();
       return route.fulfill({ status: r.status, headers: Object.fromEntries(r.headers), body: await r.text() });
     }
@@ -166,6 +168,19 @@ const voll = readFileSync(new URL('2-vor-dem-umzug.json', ordner), 'utf8').trim(
   const e = await geraet(undefined, NEU + '/#code=' + alterCode); await e.p.waitForFunction(() => localStorage.getItem('muraja_code'));
   assert.equal((await lies(e.p)).groups[0].name, 'Andere');
   ok('Ersetzen fragt nach, der bisherige Stand bleibt unter seinem Code');
+}
+{
+  const gross = JSON.parse(voll), haken = Object.fromEntries(Array.from({ length: 25 }, (_, i) => ['s' + i, 'both']));   // vier Monate, 25 Suren am Tag
+  for (let t = 1; t <= 120; t++) gross.checks[new Date(Date.UTC(2026, 5, t)).toISOString().slice(0, 10)] = haken;
+  const text = JSON.stringify(gross), a = await geraet(text, ALT + '/Muraja-a/');
+  await a.p.click('#syncTop button'); await a.p.waitForSelector('#syncTop a');
+  assert.equal(a.netz.art, 'application/gzip'); assert.ok(a.netz.bytes < text.length / 10, 'gepackt: ' + a.netz.bytes);
+  const b = await geraet(undefined, await a.p.getAttribute('#syncTop a', 'href')); await b.p.waitForFunction(() => localStorage.getItem('muraja_code'));
+  enthalten(gross, await lies(b.p));
+  b.netz.ohneZip = true;
+  await b.p.evaluate(() => { state.checks['2026-12-01'] = { s1: true }; save(); }); await sync(b.p); await sync(a.p);
+  assert.equal(b.netz.art, 'application/json', 'geht auch ungepackt'); assert.ok((await lies(a.p)).checks['2026-12-01']);
+  ok('grosser Stand wird gepackt gesendet');
 }
 {
   const ohne = await browser.newContext();

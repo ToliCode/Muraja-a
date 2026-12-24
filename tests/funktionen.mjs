@@ -71,6 +71,7 @@ const pruefungen = {
 
     const alt = stand(); alt.groups[0].days = [1, 3, 5]; alt.groups[1].days = [0, 2, 4, 6];   // Plan vor diesem Update getauscht
     const q = await app(alt); assert.equal((await q.tage()).split(' ').filter(x => x === '2/2').length, 21);
+    await q.locator('.wkrow').nth(2).click(); assert.equal(await q.textContent('#suggestText'), 'Abgehakt: Tag A · nach Wochentag wäre es: Tag B');
     ok('früher Erledigtes zählt auch nach einem alten Planwechsel');
   },
   async gruppen() {
