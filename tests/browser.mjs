@@ -17,7 +17,7 @@ const browser = await chromium.launch();
 
 /* Ein Gerät mit eigenem Speicher. netz.aus = offline, netz.stumm = Server speichert, Antwort geht verloren */
 async function geraet(stand, start = NEU + '/') {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'de-CH' });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'de-CH', serviceWorkers: 'block' });
   const netz = { aus: false, stumm: false };
   await ctx.route('**/*', async route => {
     const q = route.request(), u = new URL(q.url());

@@ -18,12 +18,19 @@ Der Fortschritt liegt auf dem Gerät (localStorage) und unter dem persönlichen 
 
 ## Ablauf bei Änderungen
 
-1. Ändern, dann `node bauen.mjs && node --no-warnings tests/server.mjs && node --no-warnings tests/browser.mjs`.
+1. Ändern, dann `node bauen.mjs`, danach `tests/server.mjs`, `tests/browser.mjs` und `tests/offline.mjs`
+   (je mit `node --no-warnings`, gleichzeitig möglich).
 2. Nur wenn alles durchläuft: auf `main` bringen, sofern die Person es freigegeben hat.
 3. Cloudflare Pages baut `main` selbst (`node bauen.mjs`, Ausgabe `dist`). Offene Apps laden die neue Version,
    sobald man in sie zurückkehrt.
 
 Andere Branches ergeben Vorschau-Adressen ohne Datenbank: Dort lässt sich das Aussehen prüfen, nicht die Sicherung.
+
+## Ohne Internet
+
+`sw.js` speichert nur die Seite selbst und nimmt sie, wenn das Netz fehlt oder länger als 3 Sekunden braucht.
+Netz zuerst muss so bleiben, sonst kommen Updates nicht an. `/api` nie zwischenspeichern. `index.html` darf nichts von
+aussen laden (Schriften, Bilder, Skripte), sonst fehlt es offline. `sw.js` nie löschen: Auf den Geräten liefe die alte weiter.
 
 ## Umzug von der alten Adresse
 

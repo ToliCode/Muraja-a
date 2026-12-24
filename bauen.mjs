@@ -1,6 +1,6 @@
 /* Baut dist/ für Cloudflare Pages aus index.html (Build command: node bauen.mjs, Output: dist).
    Bricht ab, wenn eine Änderung den Fortschritt der Leute gefährden würde. */
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, copyFileSync, mkdirSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const pfad = n => new URL(n, import.meta.url);
@@ -18,6 +18,7 @@ const version = createHash('sha256').update(html).digest('hex').slice(0, 12);
 rmSync(pfad('dist/'), { recursive: true, force: true });
 mkdirSync(pfad('dist/'));
 writeFileSync(pfad('dist/index.html'), html.replace('const VERSION="dev";', `const VERSION="${version}";`));
+copyFileSync(pfad('sw.js'), pfad('dist/sw.js'));
 writeFileSync(pfad('dist/version.json'), JSON.stringify({ version }));
 writeFileSync(pfad('dist/_headers'), `/*
   X-Robots-Tag: noindex
