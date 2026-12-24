@@ -15,16 +15,32 @@ Der Fortschritt liegt auf dem Gerät (localStorage) und unter dem persönlichen 
   und bitten um Neuladen.
 - Kommt ein Feld dazu: Beispielstand in `tests/alte-staende/` ergänzen. Bestehende Beispiele nie ändern.
 - Tabellen in D1 nur erweitern, nie löschen oder neu anlegen.
+- Die Vergangenheit nie umschreiben: Wochentage einer Gruppe nur mit `tageSetzen()` ändern und mit `tageAm()` lesen.
+  `daysAlt` hält die früheren Pläne (`id` = letzter Tag, an dem sie galten).
+- Der gewählte Tag wechselt nach Mitternacht erst nach 3 Stunden Pause auf heute (`tagPruefen()`), sonst landen
+  Häkchen am falschen Tag.
 
 ## Ablauf bei Änderungen
 
-1. Ändern, dann `node bauen.mjs`, danach `tests/server.mjs`, `tests/browser.mjs` und `tests/offline.mjs`
-   (je mit `node --no-warnings`, gleichzeitig möglich).
+1. Ändern, dann `node bauen.mjs`, danach `tests/server.mjs`, `tests/browser.mjs`, `tests/offline.mjs` und
+   `tests/funktionen.mjs` (je mit `node --no-warnings`, gleichzeitig möglich). Neue Funktion oder behobener Fehler:
+   Prüfung in `tests/funktionen.mjs` ergänzen.
 2. Nur wenn alles durchläuft: auf `main` bringen, sofern die Person es freigegeben hat.
 3. Cloudflare Pages baut `main` selbst (`node bauen.mjs`, Ausgabe `dist`). Offene Apps laden die neue Version,
    sobald man in sie zurückkehrt.
 
 Andere Branches ergeben Vorschau-Adressen ohne Datenbank: Dort lässt sich das Aussehen prüfen, nicht die Sicherung.
+
+## Aufbau der Seite
+
+- Genau ein `<script>` in `index.html` und keine Klicks im HTML (`onclick=`): `bauen.mjs` lässt über die
+  Content-Security-Policy nur dieses eine Skript zu, alles andere sperrt der Browser.
+- Namen der Suren kommen aus `SURAH_DB` (`nameVon()`, `arVon()`). Gespeicherte Namen zählen nur bei eigenen Einträgen.
+  Eingegebene Texte immer mit `esc()` oder `textContent` ausgeben.
+- Farben nur über die Variablen der drei Themen. Schrift auf Knöpfen in der Themenfarbe: `--on-accent`.
+  Kontrast mindestens 4,5, nichts ragt bei 320 px Breite über den Rand (beides wird geprüft).
+- Fenster über `oeffnen()` und `closeModals()`, damit Tastatur, Zurück-Taste und Vorlesefunktion stimmen.
+- App-Symbole liegen in `symbole/`, Name und Symbole für den Homebildschirm in `manifest.webmanifest`.
 
 ## Ohne Internet
 
