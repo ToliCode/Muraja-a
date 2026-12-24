@@ -22,7 +22,7 @@
     --accent:#2fb59a; --accent-rgb:47,181,154; --accent-soft:#7fd9c6; --on-accent:#04211a;
     --sand:#e8dcc3; --sand-dim:#bcae93; --gold:#d9b14e; --red:#e07a6b;
     --text:#eef5f1; --text-dim:#8fb3a8; --umriss:#5b766e; --haar:rgba(255,255,255,.09);
-    --radius:16px; color-scheme:dark;
+    color-scheme:dark;
     --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   }
   body[data-theme="violett"]{
@@ -299,7 +299,7 @@
   .mitem .msub{display:block;font-size:14px;color:var(--text-dim);margin-top:2px;font-weight:400;}
   .mitem.on .mname{color:var(--accent-soft);font-weight:600;}
   .mitem .mar{font-size:20px;color:var(--sand);flex-shrink:0;}
-  .mitem .mord{font-size:12px;font-weight:700;color:var(--accent-soft);background:var(--surface-2);
+  .mitem .mord{font-size:13px;font-weight:700;color:var(--accent-soft);background:var(--surface-2);
     padding:2px 7px;border-radius:99px;flex-shrink:0;}
   .multi-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;}
   .clear-sel{background:none;border:none;color:var(--accent-soft);font:inherit;font-size:14px;font-weight:600;
@@ -314,7 +314,7 @@
     font:inherit;font-size:14px;font-weight:600;padding:12px 1px;border-radius:14px;cursor:pointer;
     display:flex;flex-direction:column;align-items:center;gap:4px;}
   .wd-pick button.on{background:var(--accent);color:var(--on-accent);}
-  .wd-pick .wpar{font-size:11px;font-weight:400;}
+  .wd-pick .wpar{font-size:12px;font-weight:400;}   /* passt sonst nicht ins Feld */
 
   /* Fokus-Fenster */
   .fmode{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
@@ -324,7 +324,7 @@
     .wrap{--rand:16px;--luft:12px;} .daten{font-size:14px;} .daten [lang="ar"]{font-size:15px;}
     .surah-ar{font-size:20px;}
     .fbtn,.nacts button,.sortbar button{padding:0 11px;font-size:13px;}
-    .cal-title.zwei .htitle{display:block;} .cal-title.zwei .htitle:not(:empty)::after{content:"";}
+    .wd-pick .wpar{font-size:11px;} .cal-title.zwei .htitle{display:block;} .cal-title.zwei .htitle:not(:empty)::after{content:"";}
     .cal-modes button{padding:10px 12px;} .wkday{width:86px;} .wkrow{gap:8px;} .stool{width:34px;}
   }
   @media(max-width:340px){h1{font-size:20px;} .method-row{margin-left:0;} .mbtn,.flagbtn{font-size:13px;}}

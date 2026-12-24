@@ -43,8 +43,9 @@ offen sein können. Grenze: 1,9 MB pro Person (D1 erlaubt 2 MB), das reicht bei 
   Farbe, Sicherung). Die ersten Suren müssen beim Öffnen ohne Scrollen sichtbar sein. «Woche», «Monat» und «Verpasst»
   klappen auf (`calMode`), nach der Wahl eines Tages wieder zu.
 - Luftig halten: Gliedern mit Abstand (4 8 12 16 24 32) statt mit Rahmen, keine Fläche in einer Fläche, Schrift 26 20 17
-  14, nie unter 13. Gewähltes ist gefüllt, alles andere nur Text. Jede Angabe steht einmal, Hinweise nur bei Abweichung
-  vom Plan. Seltenes gehört unter «Bearbeiten» oder «Verwalten», nicht in die Tagesliste.
+  14, nie unter 13 (Ausnahme: arabische Wochentage in den Fenstern). Gewähltes ist gefüllt, alles andere nur Text.
+  Jede Angabe steht einmal, Hinweise nur bei Abweichung vom Plan. Seltenes gehört unter «Bearbeiten» oder «Verwalten»,
+  nicht in die Tagesliste.
 - Farben mit einer Bedeutung: Akzent = antippbar oder erledigt, Sand = Arabisch, Gold = Fokus und teilweise, Rot =
   Fokusbedarf und Warnung.
 - Offene Zeile: überall antippen hakt ab. Abgehakte Zeile: nur das Kästchen nimmt das Häkchen weg, der Rest klappt
