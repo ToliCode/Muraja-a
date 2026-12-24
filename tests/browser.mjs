@@ -72,7 +72,7 @@ const voll = readFileSync(new URL('2-vor-dem-umzug.json', ordner), 'utf8').trim(
   const a = await geraet(), b = await geraet();
   await bild(a.p, 'neu-leer');
   assert.equal(await code(a.p), null, 'ohne Eintrag kein Code');
-  await a.p.click('#addGroupBtn'); await a.p.fill('#groupNameInput', 'Meine Gruppe'); await a.p.click('#saveGroupBtn');
+  await a.p.click('#verwGruppen summary'); await a.p.click('#addGroupBtn'); await a.p.fill('#groupNameInput', 'Meine Gruppe'); await a.p.click('#saveGroupBtn');
   const c = await code(a.p); assert.match(c, /^[2-9A-HJKMNP-Z]{12}$/);
   await bild(a.p, 'neu-code');
   await sync(a.p);
@@ -92,7 +92,7 @@ const voll = readFileSync(new URL('2-vor-dem-umzug.json', ordner), 'utf8').trim(
   await a.p.evaluate(() => { state.checks['2026-10-05'] = { s1: true }; delete state.checks['2026-10-01'].s1; getGroup('a').surahs.push({ id: 'neuA', n: 1, name: 'Al-Fatihah', ar: '', p: 1 }); save(); render(); });
   await b.p.evaluate(() => { state.checks['2026-10-05'] = { s2: 'memo' }; state.checks['2026-10-01'].s9 = true; getGroup('a').name = 'Morgen'; getGroup('a').surahs.unshift({ id: 'neuB', n: 114, name: 'An-Nas', ar: '', p: 1 }); state.groups = state.groups.filter(g => g.id !== 'b'); save(); render(); });
   await sync(a.p); await sync(b.p);
-  assert.match(await a.p.textContent('#syncBox'), /Noch nicht gesichert/);
+  assert.match(await a.p.textContent('#standSicherung'), /Noch nicht gesichert/);
   a.netz.aus = b.netz.aus = false;
   await sync(a.p); await sync(b.p); await sync(a.p); await sync(b.p);
   const sa = await lies(a.p), sb = await lies(b.p);
@@ -111,7 +111,7 @@ const voll = readFileSync(new URL('2-vor-dem-umzug.json', ordner), 'utf8').trim(
   assert.deepEqual((await lies(b.p)).checks['2026-10-06'], { s2: true });
   ok('verlorene Antwort des Servers');
 
-  await b.p.click('#addGroupBtn'); await b.p.fill('#groupNameInput', 'Offen');
+  await b.p.click('#verwGruppen summary'); await b.p.click('#addGroupBtn'); await b.p.fill('#groupNameInput', 'Offen');
   await a.p.evaluate(() => { state.checks['2026-10-07'] = { s1: true }; save(); }); await sync(a.p); await sync(b.p);
   assert.equal(await b.p.inputValue('#groupNameInput'), 'Offen');
   await b.p.click('#saveGroupBtn'); await sync(b.p);
@@ -140,7 +140,7 @@ const voll = readFileSync(new URL('2-vor-dem-umzug.json', ordner), 'utf8').trim(
 
   DB.roh.exec(`UPDATE staende SET version = version + 1, daten = json_set(daten, '$.v', 99) WHERE daten LIKE '%2026-10-09%'`);
   await b.p.evaluate(() => { state.checks['2026-10-10'] = { s1: true }; save(); }); await sync(b.p);
-  assert.match(await b.p.textContent('#syncBox'), /neue Version/);
+  assert.match(await b.p.textContent('#standSicherung'), /neue Version/);
   assert.ok((await lies(b.p)).checks['2026-10-10']);
   ok('ältere App überschreibt neueres Datenformat nicht');
   await a.ctx.close(); await b.ctx.close();
@@ -186,7 +186,7 @@ const voll = readFileSync(new URL('2-vor-dem-umzug.json', ordner), 'utf8').trim(
   const ohne = await browser.newContext();
   await ohne.route('**/*', r => r.fulfill({ contentType: 'text/html; charset=utf-8', body: altHtml.replace(/const NEUE_ADRESSE="[^"]*"/, 'const NEUE_ADRESSE=""') }));
   const p = await ohne.newPage(); p.on('pageerror', e => fehler.push(String(e)));
-  await p.goto(ALT + '/Muraja-a/'); await p.click('#addGroupBtn'); await p.fill('#groupNameInput', 'X'); await p.click('#saveGroupBtn');
+  await p.goto(ALT + '/Muraja-a/'); await p.click('#verwGruppen summary'); await p.click('#addGroupBtn'); await p.fill('#groupNameInput', 'X'); await p.click('#saveGroupBtn');
   assert.ok(!await p.isVisible('#syncTop') && !await p.isVisible('#syncSection') && !await code(p));
   assert.equal((await lies(p)).groups.length, 3);
   ok('alte Adresse ohne NEUE_ADRESSE: sieht aus wie bisher, überträgt nichts');

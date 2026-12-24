@@ -32,6 +32,7 @@ async function app(st = stand(), { breite = 390, zeit = '2026-12-24T22:00:00' } 
   p.zurueck = async z => { await p.evaluate(() => { zuletzt = Date.now(); }); await p.clock.setSystemTime(new Date(z)); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); };
   p.haken = t => p.evaluate(k => Object.keys(state.checks[k] || {}).sort().join(), t);
   p.tage = (bis = 23) => p.evaluate(b => Array.from({ length: b }, (_, i) => { const t = dayTotals(new Date(2026, 11, i + 1)); return t.done + '/' + t.total; }).join(' '), bis);
+  p.auf = w => p.click(`#${w} summary`);   // Verwalten ist zugeklappt
   p.wochentage = async t => { for (const x of t.split(' ')) await p.click(`#wdPick button:has-text("${x}")`); };
   return p;
 }
@@ -42,37 +43,41 @@ const pruefungen = {
     await p.zurueck('2026-12-25T00:10:00');
     assert.equal(await p.textContent('#dayBadge'), 'Vergangen'); assert.match(await p.textContent('#todayLabel'), /Donnerstag, 24/);
     await p.locator('.surah-tap').nth(1).click(); assert.equal(await p.haken('2026-12-24'), 'a1,a2', 'kurz nach Mitternacht noch der alte Tag');
-    await p.click('#addGroupBtn'); await p.fill('#groupNameInput', 'Offen');
+    await p.auf('verwGruppen'); await p.click('#addGroupBtn'); await p.fill('#groupNameInput', 'Offen');
     await p.zurueck('2026-12-25T06:30:00');
     assert.equal(await p.textContent('#dayBadge'), 'Heute'); assert.match(await p.textContent('#todayLabel'), /Freitag, 25/);
     assert.equal(await p.inputValue('#groupNameInput'), 'Offen', 'angefangene Eingabe bleibt'); await p.keyboard.press('Escape');
     await p.click('.surah-tap'); assert.equal(await p.haken('2026-12-25'), 'b1'); assert.equal(await p.haken('2026-12-24'), 'a1,a2');
     assert.equal(await p.textContent('#missedBtn'), 'Verpasst 2'); await p.click('#missedBtn');
     await p.click('.mrow'); assert.match(await p.textContent('#todayLabel'), /Dienstag, 15/);
-    assert.ok(await p.locator('#dayCard').evaluate(x => Math.abs(x.getBoundingClientRect().top) < 40), 'springt zur Liste');
+    assert.ok(!await p.isVisible('#missedBox')); assert.equal(await p.evaluate(() => scrollY), 0, 'Datum und Liste sind gleich zu sehen');
     await p.zurueck('2026-12-25T07:20:00'); assert.match(await p.textContent('#todayLabel'), /Dienstag, 15/, 'nachholen: gewählter Tag bleibt');
-    await p.click('#jumpToday2'); assert.match(await p.textContent('#todayLabel'), /Freitag, 25/);
+    await p.click('#jumpToday'); assert.match(await p.textContent('#todayLabel'), /Freitag, 25/);
     ok('neuer Tag: Häkchen landen am richtigen Tag');
   },
   async tagesliste() {
     const p = await app(stand({ focus: [{ id: 'f1', title: 'Vertiefen', items: [surah('x', 67, 'Al-Mulk', 2.5)], mode: 'open', days: [], start: '2026-12-01', date: null }] }));
     const oben = w => p.locator(w).first().evaluate(x => x.getBoundingClientRect().top + scrollY);
-    assert.ok(await oben('.surah') < 640, 'die erste Surah ist ohne Scrollen da'); assert.equal(await p.locator('.cal-cell').count(), 7);
+    assert.ok(await oben('.surah') < 460, 'die ersten Suren sind ohne Scrollen da'); assert.equal(await p.locator('.cal-cell').count(), 7);
+    assert.ok(!await p.isVisible('#suggestNote'), 'Hinweis nur, wenn der Tag vom Plan abweicht'); assert.equal(await p.locator('.verwalten details[open]').count(), 0);
+    assert.deepEqual(await p.locator('.stand').allTextContents(), ['Tag A, Tag B', '1 aktiv', 'Grün', await p.textContent('#standSicherung')]);
     await p.click('#zumFokus'); assert.ok(await p.locator('#focusBox').evaluate(x => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }), 'springt zum Fokus');
     for (const [m, w, n] of [['week', '.wkrow', 7], ['month', '.cal-cell:not(.leer)', 31]]) {
       await p.click(`[data-mode=${m}]`); assert.equal(await p.locator(w).count(), n); await p.locator(w).nth(m === 'week' ? 1 : 20).click();
       assert.equal(await p.locator('.cal-cell').count(), 7, 'Tag gewählt, Kalender klappt zu'); assert.match(await p.textContent('#todayLabel'), /Montag, 21/); assert.ok(!await p.isVisible('#zumFokus'));
-      await p.click('#jumpToday2'); assert.match(await p.textContent('#todayLabel'), /Donnerstag, 24/);
+      await p.click('#jumpToday'); assert.match(await p.textContent('#todayLabel'), /Donnerstag, 24/);
     }
     await p.click('[data-mode=week]'); await p.click('[data-mode=week]'); assert.equal(await p.locator('.wkrow').count(), 0, 'nochmals tippen klappt zu');
     assert.ok(!await p.isVisible('#missedBox')); await p.click('#missedBtn'); assert.equal(await p.locator('.mrow').count(), 2);
-    for (const [t, ids] of [[15, ['a1', 'a2']], [14, ['b2']]]) { await p.click(`.mrow[data-f="v2026-12-${t}"]`); for (const i of ids) await p.click(`[data-f=s${i}]`); }
-    assert.ok(!await p.isVisible('#missedBtn') && !await p.isVisible('#missedBox'), 'alles nachgeholt');
+    await p.click('.mrow[data-f="v2026-12-15"]'); for (const i of ['a1', 'a2']) await p.click(`[data-f=s${i}]`);
+    assert.equal(await p.textContent('#weiterBtn'), 'Nächster verpasster Tag: Mo., 14. Dez.'); await p.click('#weiterBtn'); assert.match(await p.textContent('#todayLabel'), /Montag, 14/); await p.click('[data-f=sb2]');
+    assert.ok(!await p.isVisible('#missedBtn') && !await p.isVisible('#missedBox') && !await p.isVisible('#weiterBtn'), 'alles nachgeholt');
+    assert.equal(await p.textContent('.gblock-meta'), 'Alles erledigt'); await p.click('#jumpToday'); assert.match(await p.textContent('.gblock-meta'), /^0 von 2 · 133\sVerse · ca\.\s14,5\sSeiten$/);
     ok('Tagesliste oben, Kalender klappt auf und zu, Verpasstes nachholen');
   },
   async wochenplan() {
     const p = await app(), vorher = await p.tage(); assert.equal(vorher.split(' ').filter(x => x === '2/2').length, 21);
-    await p.click('.surah-tap');
+    await p.click('.surah-tap'); await p.auf('verwGruppen');
     await p.locator('.grow .ren').nth(0).click(); await p.wochentage('So Di Do Sa Mo Mi Fr'); assert.match(await p.textContent('#wdHint'), /vergangene Tage bleiben/); await p.click('#saveGroupBtn');
     await p.locator('.grow .ren').nth(1).click(); await p.wochentage('Mo Mi Fr So Di Do Sa'); await p.click('#saveGroupBtn');
     assert.equal(await p.tage(), vorher, 'Vergangenheit bleibt');
@@ -88,20 +93,21 @@ const pruefungen = {
 
     const alt = stand(); alt.groups[0].days = [1, 3, 5]; alt.groups[1].days = [0, 2, 4, 6];   // Plan vor diesem Update getauscht
     const q = await app(alt); assert.equal((await q.tage()).split(' ').filter(x => x === '2/2').length, 21);
-    await q.click('[data-d="2026-12-22"]'); assert.equal(await q.textContent('#suggestText'), 'Abgehakt: Tag A · nach Wochentag wäre es: Tag B');
+    await q.click('[data-d="2026-12-22"]'); assert.ok(await q.isVisible('#suggestNote')); assert.equal(await q.textContent('#suggestText'), 'Abgehakt: Tag A · nach Wochentag wäre es: Tag B');
     ok('früher Erledigtes zählt auch nach einem alten Planwechsel');
   },
   async gruppen() {
     const p = await app(stand({ dayGroups: { '2026-12-26': ['b'], '2026-12-27': ['a', 'b'], '2026-12-29': [] } })), aktiv = t => p.evaluate(x => activeGroupIdsFor(new Date(2026, 11, x)).join(), t);
     await p.locator('#switch button').nth(1).click(); assert.match(await p.textContent('#suggestText'), /Nur für diesen Tag geändert/);
     await p.locator('#switch button').nth(1).click(); assert.match(await p.textContent('#suggestText'), /Nach Wochentag: Tag A/);
-    assert.ok(!await p.isVisible('#undoCustom'));
+    assert.ok(!await p.isVisible('#undoCustom') && !await p.isVisible('#suggestNote')); await p.auf('verwGruppen');
     await p.locator('.grow .del').nth(1).click(); assert.match(await p.textContent('#confirmText'), /Häkchen von 10 Tagen/); await p.click('#confirmYes');
     assert.deepEqual([await aktiv(26), await aktiv(27), await aktiv(29)], ['a', 'a', ''], 'geplanter Tag fällt auf den Plan zurück, bewusst leerer bleibt leer');
     ok('Gruppen ein- und ausschalten, löschen');
   },
   async eintragen() {
     const p = await app(), eintrag = i => p.evaluate(i => { const s = getGroup('a').surahs.find(x => i.every(([k, v]) => x[k] === v)); return s && s.p; }, Object.entries(i));
+    assert.ok(!await p.isVisible('.add-btn')); await p.click('.edit-toggle');
     const neu = async (nr, art) => { await p.click('.add-btn'); await p.selectOption('#surahPickSelect', String(nr)); if (art) await p.click(`[data-scope=${art}]`); };
     await neu(67); assert.equal(await p.inputValue('#surahPagesInput'), '2,5');
     await p.fill('#surahPagesInput', '-3'); await p.click('#saveSurahBtn'); assert.match(await p.textContent('#surahError'), /als Zahl/);
@@ -113,24 +119,27 @@ const pruefungen = {
     await p.click('.add-btn'); await p.click('#scopeRangeBtn'); await p.selectOption('#surahFromSelect', '66'); await p.selectOption('#surahToSelect', '68'); await p.click('#rangeApplyBtn');
     assert.match(await p.textContent('#rangeHint'), /3 ausgewählt.*1 davon schon in dieser Gruppe/); await p.click('#saveSurahBtn');
     assert.equal(await p.evaluate(() => getGroup('a').surahs.map(s => s.n).join()), '68,67,66,36,2,2', 'eingeordnet wie die Gruppe (absteigend), nichts doppelt');
-    await p.click('.edit-toggle'); await p.locator('.surah:has-text("Al-Mulk") .ed').click(); assert.equal(await p.inputValue('#surahPagesInput'), '8,5', 'eigener Wert bleibt'); await p.click('#saveSurahBtn');
+    await p.locator('.surah:has-text("Al-Mulk") .ed').click(); assert.equal(await p.inputValue('#surahPagesInput'), '8,5', 'eigener Wert bleibt'); await p.click('#saveSurahBtn');
     assert.equal(await eintrag({ n: 67 }), 8.5);
-    await p.click('[data-d="2026-12-21"]'); await p.click('.add-btn'); assert.match(await p.textContent('#surahAbHint'), /Zählt ab Montag, 21/);
+    await p.click('[data-d="2026-12-21"]'); await p.click('.edit-toggle'); await p.click('.add-btn'); assert.match(await p.textContent('#surahAbHint'), /Zählt ab Montag, 21/);
     ok('Suren eintragen, Seiten rechnen, nichts doppelt');
   },
   async fokus() {
     const p = await app(stand({ needs: { b2: { count: 1, dates: ['2026-12-20'], resolved: 0, lastResolved: null }, a2: { count: 2, dates: ['2026-12-24', '2026-12-10'], resolved: 0, lastResolved: null } } }));
     assert.match(await p.textContent('.nsub'), /zuletzt 24. Dez. · über 2 Wochen/);
-    await p.locator('.nrow:has-text("Dua") .prim').click(); await p.click('#saveFocusBtn');
-    await p.locator('.nrow:has-text("Baqarah") .prim').click(); assert.equal(await p.inputValue('#focusTitleInput'), 'Al-Baqarah 1–50 vertiefen');
+    assert.ok(!await p.isVisible('.nacts')); await p.locator('.nrow:has-text("Dua") .nkopf').click(); await p.locator('.nrow:has-text("Dua") .prim').click(); await p.click('#saveFocusBtn');
+    await p.locator('.nrow:has-text("Baqarah") .nkopf').click(); await p.locator('.nrow:has-text("Baqarah") .prim').click(); assert.equal(await p.inputValue('#focusTitleInput'), 'Al-Baqarah 1–50 vertiefen');
     assert.match(await p.textContent('#focusSelHint'), /1 ausgewählt · 50 Verse/); await p.click('#focusModeSeg [data-mode=weekdays]');
     await p.click('#focusWdPick button:has-text("Do")'); await p.click('#saveFocusBtn');
     assert.deepEqual(await p.evaluate(() => state.focus.map(f => focusContentLabel(f))), ['Dua', 'Al-Baqarah 1–50']);
-    await p.locator('.fitem:has-text("Baqarah") .fbtn').first().click();
+    await p.locator('.fitem:has-text("Baqarah") .fbtn').first().click(); await p.auf('verwFokus');
     await p.locator('.frow:has-text("Baqarah") .ren').click(); await p.click('#focusMultiList .mitem'); await p.click('#focusWdPick button:has-text("Do")'); await p.click('#focusWdPick button:has-text("Mo")'); await p.click('#saveFocusBtn');
     assert.equal(await p.evaluate(() => focusContentLabel(state.focus[1])), 'Al-Baqarah 1–50, Al-Fatihah');
-    assert.equal(await p.locator('.fitem:has-text("Baqarah") .fnum').textContent(), '1', 'Gezähltes bleibt am Tag sichtbar');
-    ok('Fokus aus eigenen Einträgen und Versbereichen');
+    assert.equal(await p.locator('.fitem:has-text("Baqarah") .fbtn').first().textContent(), 'Gelesen 1', 'Gezähltes bleibt am Tag sichtbar');
+    await p.click('.fminus'); assert.equal(await p.locator('.fitem:has-text("Baqarah")').count(), 0, 'zurückgenommen, an diesem Tag nicht mehr geplant');
+    assert.match(await p.locator('.surah').nth(1).textContent(), /Fokusbedarf\s2×/); await p.click('[data-f=sa1]'); await p.click('[data-f=ba1]');
+    assert.equal(await p.textContent('[data-f=ba1]'), 'Fokusbedarf 1'); assert.deepEqual(await p.evaluate(() => state.needs.a1.dates), ['2026-12-24']);
+    ok('Fokus aus eigenen Einträgen und Versbereichen, Fokusbedarf merken');
   },
   async ziehen() {
     const st = stand(); for (let i = 0; i < 25; i++) st.groups[0].surahs.push(surah('x' + i, 80 + i, 'X', 1));
@@ -148,7 +157,7 @@ const pruefungen = {
     ok('Reihenfolge ziehen');
   },
   async suche() {
-    const p = await app(); await p.click('#addFocusBtn');
+    const p = await app(); await p.auf('verwFokus'); await p.click('#addFocusBtn');
     for (const [q, n] of [['yasin', 36], ['Jasin', 36], ['al kahf', 18], ['imran', 3], ['annaba', 78], ['Fatiha', 1], ['ichlas', 112], ['jusuf', 12], ['quraisch', 106], ['kauthar', 108], ['الاسراء', 17], ['104', 104]]) {
       await p.fill('#focusSearch', q); assert.ok((await p.locator('#focusMultiList .mname').allTextContents()).some(t => t.startsWith(n + '.')), q);
     }
@@ -159,13 +168,25 @@ const pruefungen = {
     const p = await app(); await p.focus('.surah-tap'); await p.keyboard.press('Space');
     assert.equal(await p.haken('2026-12-24'), 'a1'); assert.equal(await p.evaluate(() => document.activeElement.dataset.f), 'sa1', 'Fokus bleibt auf der Surah');
     assert.equal(await p.getAttribute('.surah-tap', 'aria-checked'), 'true');
-    await p.focus('#addGroupBtn'); await p.keyboard.press('Enter'); assert.ok(await p.isVisible('#groupModal'));
+    await p.focus('#verwGruppen summary'); await p.keyboard.press('Enter'); await p.focus('#addGroupBtn'); await p.keyboard.press('Enter'); assert.ok(await p.isVisible('#groupModal'));
     assert.ok(await p.evaluate(() => document.querySelector('main').inert && document.getElementById('groupModal').contains(document.activeElement)));
     await p.keyboard.press('Escape'); assert.ok(!await p.isVisible('#groupModal'));
     assert.deepEqual(await p.evaluate(() => [document.querySelector('main').inert, document.activeElement.id]), [false, 'addGroupBtn']);
-    await p.click('.edit-toggle');
+    await p.click('.edit-toggle'); await p.auf('verwFokus');
     assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('button,[role]')].filter(x => x.offsetParent && !/[A-Za-zÄÖÜäöü]{2}/.test(x.textContent) && !x.getAttribute('aria-label')).map(x => x.outerHTML)), [], 'jeder Knopf hat einen Namen');
     ok('Tastatur und Vorlesefunktion');
+  },
+  async tippflaechen() {
+    const p = await app(stand({ needs: { b2: { count: 1, dates: ['2026-12-20'], resolved: 0, lastResolved: null } }, focus: [{ id: 'f1', title: '', items: [surah('x', 67, 'Al-Mulk', 2.5)], mode: 'open', days: [], start: '2026-12-01', date: null }] }));
+    const klein = async wo => assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('button,summary,input,select,[role=button],[role=checkbox]')].filter(x => x.offsetParent && !x.closest('[inert]')).map(x => {
+      const b = x.getBoundingClientRect(), r = getComputedStyle(x, '::after'), mehr = r.position === 'absolute' ? -2 * parseFloat(r.top) : 0;   // unsichtbarer Rand um kleine Knöpfe
+      return b.height + mehr < 43.5 || b.width < 34 ? (x.id || x.className) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height + mehr) : '';
+    }).filter(Boolean)), [], wo);
+    await p.click('.surah-tap'); await p.click('.nkopf'); await p.locator('.fbtn').first().click(); for (const v of ['verwGruppen', 'verwFokus', 'verwFarbe', 'syncSection']) await p.auf(v); await klein('Seite');
+    for (const m of ['week', 'month', 'missed']) { await p.click(`[data-mode=${m}]`); await klein(m); }
+    await p.click('.edit-toggle'); await klein('Bearbeiten'); await p.click('.add-btn'); await p.click('#scopeRangeBtn'); await klein('Surah'); await p.keyboard.press('Escape');
+    await p.click('#addFocusBtn'); await p.click('#focusModeSeg [data-mode=weekdays]'); await klein('Fokus'); await p.keyboard.press('Escape'); await p.click('#addGroupBtn'); await klein('Gruppe');
+    ok('alles gross genug zum Antippen');
   },
   async aussehen() {
     for (const theme of ['gruen', 'violett', 'blau']) {
@@ -174,6 +195,7 @@ const pruefungen = {
       const p = await app(lang, { breite: 320 });
       const zuBreit = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(await zuBreit() <= 0, 'nichts ragt über den Rand'); await p.click('.edit-toggle'); for (const m of ['week', 'missed', 'month']) { await p.click(`[data-mode=${m}]`); await p.click('#calPrev'); assert.ok(await p.isVisible('#jumpToday')); assert.ok(await zuBreit() <= 0, m); }
+      for (const v of ['verwGruppen', 'verwFokus', 'verwFarbe', 'syncSection']) { await p.auf(v); assert.ok(await zuBreit() <= 0, v); }
       const schwach = await p.evaluate(() => {
         const s = getComputedStyle(document.body), hell = f => { const [r, g, b] = f.match(/\w\w/g).map(x => { x = parseInt(x, 16) / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
         const v = n => { const w = s.getPropertyValue('--' + n).trim(); if (!/^#\w{6}$/.test(w)) throw new Error(n + ' ist keine Farbe: ' + w); return hell(w); };
@@ -182,14 +204,15 @@ const pruefungen = {
       });
       assert.deepEqual(schwach, [], theme + ': zu wenig Kontrast');
       const farbe = (w, e) => p.locator(w).first().evaluate((x, e) => getComputedStyle(x)[e], e);
-      assert.equal(await farbe('.day-badge.today', 'color'), await p.evaluate(() => { const x = document.createElement('i'); x.style.color = 'var(--on-accent)'; document.body.append(x); return getComputedStyle(x).color; }));
+      assert.equal(await farbe('#switch button.active', 'color'), await p.evaluate(() => { const x = document.createElement('i'); x.style.color = 'var(--on-accent)'; document.body.append(x); return getComputedStyle(x).color; }));
       assert.deepEqual(p.geladen.filter(u => !/^https:\/\/muraja\.test\/($|api\/|symbole\/|manifest\.webmanifest|version\.json)/.test(u)), [], 'nichts von aussen');
     }
     ok('drei Farben lesbar, schmale Handys, nichts von aussen geladen');
   },
   async datum() {
     const p = await app(stand(), { zeit: '2026-12-02T12:00:00' }), titel = async () => (await p.locator('#calTitle span').allTextContents()).join(' | ');
-    assert.equal(await titel(), '19. – 25. Jumada II 1448 | 29. Nov. – 5. Dez. 2026');
+    assert.equal(await titel(), 'Jumada II 1448 | Nov. – Dez. 2026');
+    await p.click('[data-mode=week]'); assert.equal(await titel(), '19. – 25. Jumada II 1448 | 29. Nov. – 5. Dez. 2026');
     await p.click('[data-mode=month]'); assert.equal(await titel(), 'Jumada II – Rajab 1448 | Dezember 2026');
     assert.ok(!await p.isVisible('#jumpToday')); await p.click('#calNext'); assert.ok(await p.isVisible('#jumpToday')); await p.click('#jumpToday'); assert.match(await titel(), /Dezember 2026/);
     const h = await p.evaluate(() => [[2026, 1, 18], [2026, 2, 20], [2026, 4, 27], [2026, 5, 16]].map(([y, m, d]) => hijriText(hijri(new Date(y, m, d)))));

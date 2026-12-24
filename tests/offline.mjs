@@ -33,7 +33,7 @@ await an();
 const browser = await chromium.launch(), ctx = await browser.newContext({ locale: 'de-CH' });
 const fehler = [], p = await ctx.newPage(); p.on('pageerror', e => fehler.push(String(e)));
 const sync = () => p.evaluate(async () => { while (syncLaeuft) await new Promise(f => setTimeout(f, 20)); await sync(); });
-const status = () => p.textContent('#syncBox .sync-status');
+const status = () => p.textContent('#standSicherung');
 const imServer = () => JSON.parse(DB.roh.prepare('SELECT daten FROM staende').get().daten);
 
 await p.goto(`http://127.0.0.1:${port}/`);
@@ -42,7 +42,7 @@ await p.evaluate(() => { state.checks['2026-12-01'] = { s1: true }; save(); }); 
 
 await aus();
 await p.reload();
-assert.equal(await p.textContent('h1'), 'Quran Revision');
+assert.match(await p.textContent('h1'), /^\w+, \d+\. /);
 assert.ok(await p.evaluate(() => state.checks['2026-12-01'].s1)); await sync();
 assert.match(await status(), /Keine Verbindung. Alles Bisherige ist gesichert/);
 await p.evaluate(() => { state.checks['2026-12-02'] = { s1: true }; save(); }); await sync();
@@ -60,8 +60,8 @@ await p.reload(); assert.equal(await p.evaluate(() => VERSION), 'neueversion1');
 await aus(); await p.reload(); assert.equal(await p.evaluate(() => VERSION), 'neueversion1'); await an();
 ok('Update kommt sofort an und gilt danach auch offline');
 
-art = 'fehler'; await p.reload(); assert.equal(await p.textContent('h1'), 'Quran Revision');
-art = 'haengt'; const t = Date.now(); await p.reload(); assert.equal(await p.textContent('h1'), 'Quran Revision');
+art = 'fehler'; await p.reload(); assert.match(await p.textContent('h1'), /^\w+, \d+\. /);
+art = 'haengt'; const t = Date.now(); await p.reload(); assert.match(await p.textContent('h1'), /^\w+, \d+\. /);
 assert.ok(Date.now() - t < 6000);
 ok('Serverfehler und hängendes Netz: gespeicherte Seite');
 

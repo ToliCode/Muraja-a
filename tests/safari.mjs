@@ -56,27 +56,32 @@ try {
   await ruf('/url', { url: U + '?los' });
   await js(() => { window.pannen = []; for (const t of ['error', 'unhandledrejection', 'securitypolicyviolation']) addEventListener(t, e => pannen.push(t + ' ' + (e.message || e.reason || e.violatedDirective))); });
   assert.deepEqual(await js(() => [hijriText(hijri(new Date(2026, 1, 18))), hijriText(hijri(new Date(2026, 4, 27))), kurzTag.format(new Date(2026, 11, 24))]), ['1. Ramadan 1447', '10. Dhul-Hijjah 1447', 'Do., 24. Dez.']);
-  assert.ok(await js(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.surah').getBoundingClientRect().top < innerHeight));
+  assert.ok(await js(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.surah').getBoundingClientRect().top < 460));
   ok('Datum, Hidschri und Tagesliste');
 
   await klick('[data-f=sa1]'); await klick('[data-f=ra1]'); assert.equal(await js(() => state.checks[todayKey()].a1), 'read');
   const amServer = () => JSON.parse(DB.roh.prepare('SELECT daten FROM staende').get()?.daten || '{"checks":{}}').checks;
   for (let i = 0; i < 50 && !JSON.stringify(amServer()).includes('"a1":"read"'); i++) await warte(100);
-  assert.match(JSON.stringify(amServer()), /"a1":"read"/); await bis('Meldung', () => /Gesichert um/.test(document.getElementById('syncBox').textContent));
+  assert.match(JSON.stringify(amServer()), /"a1":"read"/); await bis('Meldung', () => /Gesichert um/.test(document.getElementById('standSicherung').textContent));
   ok('abhaken und sichern');
 
-  await klick('.add-btn'); await warte(500);
+  await klick('.edit-toggle'); await klick('.add-btn'); await warte(500);
   assert.deepEqual(await js(() => [document.querySelector('main').inert, getComputedStyle(document.body).overflow]), [true, 'hidden']);
   await klick('[data-scope=part]'); await tippe('#vFromInput', '1'); await tippe('#vToInput', '5'); assert.equal(await js(() => document.getElementById('surahPagesInput').value), '0,7');
   await klick('#scopeRangeBtn'); await tippe('#multiSearch', 'jusuf'); await klick('#multiList .mitem'); await klick('#saveSurahBtn');
   assert.equal(await js(() => state.groups[0].surahs.map(x => x.n).join()), '12,36,67,112'); assert.ok(!await js(() => document.querySelector('main').inert));
   ok('Fenster, Suche und Eintragen');
 
-  await klick('.edit-toggle'); await js(() => document.querySelectorAll('.drag')[1].scrollIntoView({ block: 'center' }));
+  await js(() => document.querySelectorAll('.drag')[1].scrollIntoView({ block: 'center' }));
   const [von, nach] = await js(() => [1, 0].map(i => { const r = document.querySelectorAll('.drag')[i].getBoundingClientRect(); return [Math.round(r.x + 9), Math.round(r.y + 3)]; }));
   await ruf('/actions', { actions: [{ type: 'pointer', id: 'm', parameters: { pointerType: 'mouse' }, actions: [{ type: 'pointerMove', duration: 0, x: von[0], y: von[1] }, { type: 'pointerDown', button: 0 }, { type: 'pointerMove', duration: 200, x: nach[0], y: nach[1] }, { type: 'pointerUp', button: 0 }] }] });
   assert.equal(await js(() => state.groups[0].surahs.map(x => x.n).join()), '36,12,67,112'); await klick('.edit-toggle');
   ok('Reihenfolge ziehen');
+
+  await klick('#syncSection summary'); assert.ok(await js(() => document.getElementById('syncSection').open && document.querySelector('#syncBox .sync-code').getBoundingClientRect().height > 40)); await klick('#syncSection summary');
+  await klick('[data-mode=month]'); assert.ok(await js(() => document.querySelectorAll('.cal-cell:not(.leer)').length > 27)); await klick('.cal-cell:not(.leer)'); assert.equal(await js(() => document.querySelectorAll('.cal-cell').length), 7);
+  await klick('#jumpToday'); assert.equal(await js(() => selKey() === todayKey()), true);
+  ok('Verwalten und Kalender auf- und zuklappen');
 
   await spaeter(async () => { for (let i = 1; i < 400; i++) state.checks[keyOf(addDays(new Date(), -i))] = { a1: 'both', a2: 'both', a3: 'both' }; save(); while (syncLaeuft) await new Promise(f => setTimeout(f, 20)); await sync(); });
   assert.equal(gesendet.at(-1)[0], 'application/gzip'); assert.equal(await js(() => Object.keys(state.checks).length), 400);
@@ -88,7 +93,7 @@ try {
   if (process.env.BILD) { await js(() => scrollTo(0, 0)); await warte(600); writeFileSync(process.env.BILD, Buffer.from(await ruf('/screenshot', null, 'GET'), 'base64')); }
   server.close(); server.closeAllConnections(); await warte(300);
   await ruf('/url', { url: U }); assert.equal(await js(() => Object.keys(state.checks).length), 400);
-  await bis('Hinweis ohne Verbindung', () => /Keine Verbindung/.test(document.getElementById('syncBox').textContent));
+  await bis('Hinweis ohne Verbindung', () => /Keine Verbindung/.test(document.getElementById('standSicherung').textContent));
   ok('öffnet ohne Internet, alles noch da');
   console.log('Safari-Technik: alles in Ordnung (WebKit ' + s.capabilities.browserVersion + ')');
 } catch (e) { console.error('FEHLER ' + (e.stack || e)); process.exitCode = 1; }
