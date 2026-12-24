@@ -243,6 +243,21 @@
   .theme-row button.active{border-color:var(--accent);color:var(--text);background:var(--surface-2);}
   .tdot{width:12px;height:12px;border-radius:99px;flex-shrink:0;}
 
+  /* Sicherung mit persönlichem Code */
+  .sync-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px;}
+  .sync-box.top{border-color:var(--accent);margin-bottom:16px;}
+  .sync-box h3{font-size:15px;font-weight:700;margin-bottom:6px;}
+  .sync-box p{font-size:13px;color:var(--text-dim);line-height:1.5;}
+  .sync-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;font-weight:700;letter-spacing:.06em;
+    color:var(--sand);text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:11px;
+    padding:13px 6px;margin:12px 0;user-select:all;-webkit-user-select:all;}
+  .sync-actions{display:flex;gap:8px;margin-top:12px;}
+  .sync-actions button,.sync-actions a{flex:1;min-width:0;background:var(--surface-2);border:1px solid var(--line);color:var(--text);
+    font:inherit;font-size:13px;font-weight:600;padding:11px 6px;border-radius:10px;cursor:pointer;text-align:center;text-decoration:none;}
+  .sync-actions .haupt{border-color:var(--accent);color:var(--accent-soft);}
+  .sync-status{margin-top:10px;font-size:12px;color:var(--text-dim);}
+  .sync-status.warn{color:var(--red);}
+
   .reset-row{margin-top:26px;text-align:center;}
   .reset-row button{background:none;border:none;color:var(--text-dim);font:inherit;font-size:13px;cursor:pointer;opacity:.6;}
 
@@ -365,6 +380,8 @@
     </div>
   </header>
 
+  <div class="sync-box top" id="syncTop" style="display:none;"></div>
+
   <div class="cal">
     <div class="cal-top">
       <button class="cal-nav" id="calPrev">‹</button>
@@ -433,6 +450,11 @@
     <button data-theme="gruen"><span class="tdot" style="background:#2fb59a"></span>Grün</button>
     <button data-theme="violett"><span class="tdot" style="background:#a06ee0"></span>Violett</button>
     <button data-theme="blau"><span class="tdot" style="background:#3f9fe0"></span>Blau</button>
+  </div>
+
+  <div id="syncSection" style="display:none;">
+    <div class="section-head"><h2>Sicherung</h2></div>
+    <div class="sync-box" id="syncBox"></div>
   </div>
 
   <div class="reset-row">
@@ -578,6 +600,23 @@
   </div>
 </div>
 
+<!-- Code Modal -->
+<div class="modal-bg" id="codeModal">
+  <div class="modal">
+    <h3>Code eingeben</h3>
+    <div class="field">
+      <label>Dein persönlicher Code</label>
+      <input type="text" id="codeInput" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+      <div class="hint">Er steht in der App auf deinem anderen Gerät ganz unten unter «Sicherung».</div>
+    </div>
+    <div class="hint warn" id="codeError" style="margin-bottom:10px;"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" data-close>Abbrechen</button>
+      <button class="btn btn-primary" id="codeSaveBtn">Übernehmen</button>
+    </div>
+  </div>
+</div>
+
 <!-- Group Modal -->
 <div class="modal-bg" id="groupModal">
   <div class="modal">
@@ -646,7 +685,10 @@ function surahByNum(n){const r=SURAH_DB.find(s=>s[0]===n);return r?{n:r[0],name:
 function placeLabel(c,kurz){return c==="D"?(kurz?"med.":"medinensisch"):(kurz?"mek.":"mekkanisch");}
 
 // ---- State ----
+// Diese drei Namen nie ändern: Darunter liegen Fortschritt und Code auf den Geräten der Leute.
 const KEY="quranRevision_v2";
+const CODE_KEY="muraja_code";
+const BASIS_KEY="muraja_basis";
 const DEFAULT_STATE={
   groups:[
     {id:"a",name:"Tag A",days:[0,2,4,6],surahs:[]},
@@ -655,26 +697,107 @@ const DEFAULT_STATE={
   checks:{},
   dayGroups:{}
 };
+const SCHEMA=1;       // nur erhöhen, wenn ältere App-Versionen die Daten nicht mehr lesen können
 let state;
-function load(){
-  try{const raw=localStorage.getItem(KEY);state=raw?JSON.parse(raw):structuredClone(DEFAULT_STATE);}
-  catch(e){state=structuredClone(DEFAULT_STATE);}
-  if(!state.groups)state.groups=structuredClone(DEFAULT_STATE.groups);
-  if(!state.checks)state.checks={};
-  if(!state.dayGroups)state.dayGroups={};
-  if(!state.focus)state.focus=[];
-  if(!state.focusLog)state.focusLog={};
-  if(!state.needs)state.needs={};
+let gelesen=null;      // Text, den dieses Fenster zuletzt gelesen oder geschrieben hat
+let speicherFehler=false;
+
+// Ergänzt fehlende Felder. Neue Felder immer hier nachrüsten, nie alte umbenennen oder löschen.
+function normalisieren(s){
+  if(!Array.isArray(s.groups))s.groups=structuredClone(DEFAULT_STATE.groups);
+  if(!s.checks)s.checks={};
+  if(!s.dayGroups)s.dayGroups={};
+  if(!s.focus)s.focus=[];
+  if(!s.focusLog)s.focusLog={};
+  if(!s.needs)s.needs={};
+  if(!s.v)s.v=1;
   // Migration: Gruppen ohne Wochentage bekommen das bisherige Alternieren
-  const n=state.groups.length;
-  state.groups.forEach((g,i)=>{
+  const n=s.groups.length;
+  s.groups.forEach((g,i)=>{
+    if(!Array.isArray(g.surahs))g.surahs=[];
     if(!Array.isArray(g.days)){
       g.days=[];
       if(n>0)for(let wd=0;wd<7;wd++)if(wd%n===i)g.days.push(wd);
     }
   });
+  return s;
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function alsStand(text){
+  const s=JSON.parse(text);
+  if(!s||typeof s!=="object"||Array.isArray(s))throw new Error("kein Stand");
+  return s;
+}
+function load(){
+  let raw=null,s=null;
+  try{raw=localStorage.getItem(KEY);}catch(e){}
+  gelesen=raw;
+  if(raw!==null){
+    try{s=alsStand(raw);}
+    catch(e){ // beschädigt: nie überschreiben, sondern beiseitelegen
+      try{localStorage.setItem(KEY+"_defekt_"+Date.now(),raw);localStorage.removeItem(KEY);gelesen=null;}catch(_){}
+    }
+  }
+  if(!s){try{s=alsStand(basis().daten);}catch(e){}}  // letzter gesicherter Stand
+  state=normalisieren(s||structuredClone(DEFAULT_STATE));
+}
+function save(){
+  fensterAbgleich();
+  schreiben();
+  codeAnlegen();
+  syncBald();
+}
+function schreiben(){
+  try{const t=JSON.stringify(state);localStorage.setItem(KEY,t);gelesen=t;speicherFehler=false;}
+  catch(e){speicherFehler=true;}
+  return !speicherFehler;
+}
+// Hat ein zweites Fenster inzwischen gespeichert? Dann dessen Änderungen dazunehmen.
+function fensterAbgleich(){
+  let da=null;
+  try{da=localStorage.getItem(KEY);}catch(e){}
+  if(da===null||da===gelesen)return false;
+  try{
+    const vorher=gelesen===null?structuredClone(DEFAULT_STATE):alsStand(gelesen);
+    state=normalisieren(zusammen(vorher,state,alsStand(da)));
+    gelesen=da;return true;
+  }catch(e){return false;}
+}
+
+// ---- Zusammenführen: Änderungen von zwei Geräten seit dem gemeinsamen Stand b ----
+function istObj(x){return !!x&&typeof x==="object"&&!Array.isArray(x);}
+function istListe(x){return Array.isArray(x)&&x.every(e=>istObj(e)&&e.id!=null);}
+function gleich(a,b){
+  if(a===b)return true;
+  if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,i)=>gleich(x,b[i]));
+  if(!istObj(a)||!istObj(b))return false;
+  const ka=Object.keys(a),kb=Object.keys(b);
+  return ka.length===kb.length&&ka.every(k=>k in b&&gleich(a[k],b[k]));
+}
+function zusammen(b,l,r){ // l = dieses Gerät, r = anderes Gerät; undefined = nicht vorhanden
+  if(gleich(l,r)||gleich(b,r))return l;
+  if(gleich(b,l))return r;
+  if(istObj(l)&&istObj(r)||istObj(l)&&r===undefined||l===undefined&&istObj(r)){
+    const B=istObj(b)?b:{},L=l||{},R=r||{},out={};
+    new Set([...Object.keys(L),...Object.keys(R)]).forEach(k=>{
+      const v=zusammen(B[k],L[k],R[k]);
+      if(v!==undefined)out[k]=v;
+    });
+    return Object.keys(out).length?out:undefined;
+  }
+  if(istListe(l)&&istListe(r))return listeZusammen(istListe(b)?b:[],l,r);
+  return l===undefined?r:l; // beide geändert: dieses Gerät gilt; gelöscht gegen geändert: Änderung bleibt
+}
+function listeZusammen(b,l,r){
+  const map=x=>new Map(x.map(e=>[e.id,e])),B=map(b),L=map(l),R=map(r);
+  const folge=x=>x.filter(e=>B.has(e.id)&&L.has(e.id)&&R.has(e.id)).map(e=>e.id).join("|");
+  const [vorn,hinten]=folge(l)===folge(b)?[r,l]:[l,r];
+  const ids=vorn.map(e=>e.id);
+  hinten.forEach((e,i)=>{ // Einträge der anderen Seite hinter ihrem Vorgänger einreihen
+    if(ids.includes(e.id))return;
+    ids.splice(i?ids.indexOf(hinten[i-1].id)+1:0,0,e.id);
+  });
+  return ids.map(id=>zusammen(B.get(id),L.get(id),R.get(id))).filter(e=>e&&e.id!=null);
+}
 
 let selectedDate=new Date();
 let calMode="week";
@@ -872,6 +995,7 @@ function render(){
   renderDay();
   renderGroupManager();
   renderFocusManager();
+  renderSync();
 }
 
 function renderNeeds(){
@@ -1732,7 +1856,8 @@ document.querySelectorAll(".modal-bg").forEach(m=>m.onclick=e=>{if(e.target===m)
 
 // ---- Custom confirm (statt confirm(), das in Web-Apps blockiert sein kann) ----
 let confirmCb=null;
-function askConfirm(text,cb,label){
+function askConfirm(text,cb,label,titel){
+  document.getElementById("confirmTitle").textContent=titel||"Wirklich löschen?";
   document.getElementById("confirmText").textContent=text;
   document.getElementById("confirmYes").textContent=label||"Löschen";
   confirmCb=cb;
@@ -1780,7 +1905,222 @@ document.getElementById("resetBtn").onclick=()=>{
   askConfirm("Häkchen für diesen Tag zurücksetzen?",()=>{delete state.checks[selKey()];save();render();},"Zurücksetzen");
 };
 
+// ---- Sicherung mit persönlichem Code ----
+const VERSION="dev";                  // setzt bauen.mjs ein
+const NEUE_ADRESSE="";                // Adresse der App auf Cloudflare, z. B. https://name.pages.dev
+const ALT=location.hostname.endsWith(".github.io");   // bisherige Adresse
+const API=ALT?(NEUE_ADRESSE&&NEUE_ADRESSE+"/api/stand"):(location.protocol.startsWith("http")?"/api/stand":"");
+let gesendet=null;                    // zuletzt abgeschickter Stand, falls die Antwort verloren geht
+let syncLaeuft=false,syncTimer=null,syncInfo={text:"",warn:false};
+
+function lager(k,v){ // lesen, schreiben oder (null) löschen
+  try{
+    if(v===undefined)return localStorage.getItem(k);
+    if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);
+    return v;
+  }catch(e){return null;}
+}
+function code(){return lager(CODE_KEY);}
+function basis(){
+  try{const b=JSON.parse(lager(BASIS_KEY));if(b&&b.version>0&&typeof b.daten==="string")return b;}catch(e){}
+  return{version:0,daten:null};
+}
+function codeSchoen(c){return c.replace(/(.{4})(?=.)/g,"$1-");}
+function codeAus(text){ // nimmt auch den ganzen Link
+  const c=String(text).replace(/^.*code=/i,"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  return /^[2-9A-HJKMNP-Z]{12}$/.test(c)?c:null;
+}
+function neuerCode(){
+  const zeichen="23456789ABCDEFGHJKMNPQRSTUVWXYZ";let c="";
+  while(c.length<12)crypto.getRandomValues(new Uint8Array(24)).forEach(x=>{if(x<248&&c.length<12)c+=zeichen[x%31];});
+  return c;
+}
+function hatFortschritt(){
+  const s=structuredClone(state),leer=normalisieren(structuredClone(DEFAULT_STATE));
+  delete s.theme;
+  return !gleich(s,leer);
+}
+function codeAnlegen(umzug){
+  if(!API||code()||!hatFortschritt()||(ALT&&!umzug))return;
+  lager(BASIS_KEY,null);lager(CODE_KEY,neuerCode());
+  renderSync();
+}
+function belegt(){return !!document.querySelector(".modal-bg.open,.dragging");}
+function meldung(text,warn){syncInfo={text,warn:!!warn};renderSync();}
+
+async function anfrage(c,daten){
+  const b=basis(),kopf={"X-Code":c};
+  if(daten===undefined)kopf["X-Version"]=String(b.version);else kopf["Content-Type"]="application/json";
+  const body=daten===undefined?undefined:JSON.stringify({basis:b.version,daten});
+  const r=await fetch(API,{method:body?"PUT":"GET",headers:kopf,body,cache:"no-store",keepalive:!!body&&body.length<20000});
+  return{status:r.status,...await r.json()};
+}
+function syncBald(ms){
+  clearTimeout(syncTimer);
+  if(API&&code())syncTimer=setTimeout(sync,ms==null?1200:ms);
+}
+async function sync(){
+  const c=code();
+  if(!API||!c)return;
+  if(syncLaeuft){syncBald(500);return;}
+  syncLaeuft=true;clearTimeout(syncTimer);
+  try{
+    for(let runde=0;runde<8;runde++){
+      if(fensterAbgleich()&&!belegt())render();
+      const b=basis(),lokal=JSON.stringify(state),geaendert=lokal!==b.daten;
+      const vorher=gesendet;if(geaendert)gesendet=lokal;
+      const r=await anfrage(c,geaendert?lokal:undefined);
+      if(code()!==c)return;                       // inzwischen anderer Code
+      if(r.status===200&&geaendert){
+        lager(BASIS_KEY,JSON.stringify({version:r.version,daten:lokal}));
+        if(JSON.stringify(state)===lokal){meldung("Gesichert um "+uhrzeit());return;}
+      }else if(r.status===200&&r.daten===undefined){
+        meldung("Gesichert um "+uhrzeit());return;
+      }else if(r.status===404){
+        lager(BASIS_KEY,null);                    // auf dem Server nicht vorhanden: neu anlegen
+      }else if(r.status===200||r.status===409){
+        if(r.status===409&&(r.daten===vorher||r.daten===lokal)){   // Antwort war verloren, gespeichert ist es trotzdem
+          lager(BASIS_KEY,JSON.stringify({version:r.version,daten:r.daten}));continue;
+        }
+        if(belegt()){syncBald(3000);return;}      // nichts unter einem offenen Fenster austauschen
+        const neu=alsStand(r.daten);
+        if((neu.v||1)>SCHEMA){meldung("Bitte die App neu laden, es gibt eine neue Version.",true);return;}
+        fensterAbgleich();
+        state=normalisieren(zusammen(b.daten?alsStand(b.daten):{},state,neu));
+        if(!schreiben()){meldung("Der Speicher auf diesem Gerät ist voll.",true);return;}
+        lager(BASIS_KEY,JSON.stringify({version:r.version,daten:r.daten}));   // erst nach dem Schreiben
+        applyTheme(state.theme);render();
+      }else throw new Error(r.fehler||r.status);
+    }
+    syncBald(5000);
+  }catch(e){
+    if(code()===c){meldung("Noch nicht gesichert. Auf dem Gerät ist alles gespeichert, die App versucht es weiter.",true);syncBald(60000);}
+  }finally{syncLaeuft=false;}
+}
+function uhrzeit(){return new Date().toLocaleTimeString("de-CH",{hour:"2-digit",minute:"2-digit"});}
+
+// Gerät mit einem vorhandenen Code verbinden
+async function verbinden(c,fehler){
+  if(c===code()){closeModals();sync();return;}
+  let r;
+  try{
+    const a=await fetch(API,{headers:{"X-Code":c},cache:"no-store"});r={status:a.status,...await a.json()};
+  }catch(e){fehler("Keine Verbindung. Bitte später nochmals versuchen.");return;}
+  if(r.status===404){fehler("Diesen Code gibt es nicht. Bitte nochmals prüfen.");return;}
+  if(r.status!==200){fehler("Das hat nicht geklappt. Bitte später nochmals versuchen.");return;}
+  let neu;
+  try{neu=alsStand(r.daten);}catch(e){fehler("Der gesicherte Stand ist nicht lesbar.");return;}
+  if((neu.v||1)>SCHEMA){fehler("Bitte zuerst die App neu laden, es gibt eine neue Version.");return;}
+  const uebernehmen=async()=>{
+    while(syncLaeuft)await new Promise(f=>setTimeout(f,100));
+    if(code())await sync();                       // bisherigen Stand noch sichern
+    lager(KEY+"_vorher",JSON.stringify(state));
+    state=normalisieren(neu);
+    if(!schreiben()){meldung("Der Speicher auf diesem Gerät ist voll.",true);return;}
+    lager(BASIS_KEY,JSON.stringify({version:r.version,daten:r.daten}));
+    lager(CODE_KEY,c);lager("muraja_code_gesehen","1");
+    applyTheme(state.theme);render();meldung("Gesichert um "+uhrzeit());syncBald();
+    window.scrollTo({top:0,behavior:"smooth"});
+  };
+  closeModals();
+  if(!hatFortschritt()){uebernehmen();return;}
+  askConfirm("Auf diesem Gerät ist schon ein Fortschritt eingetragen. Er wird durch den Stand des Codes "+codeSchoen(c)+" ersetzt."+
+    (code()?" Der bisherige bleibt unter dem Code "+codeSchoen(code())+" gesichert.":""),uebernehmen,"Ersetzen","Fortschritt ersetzen?");
+}
+function openCodeModal(){
+  document.getElementById("codeInput").value="";
+  document.getElementById("codeError").textContent="";
+  document.getElementById("codeModal").classList.add("open");
+}
+document.getElementById("codeSaveBtn").onclick=()=>{
+  const err=document.getElementById("codeError"),c=codeAus(document.getElementById("codeInput").value);
+  err.textContent="";
+  if(!c){err.textContent="Der Code hat 12 Zeichen, zum Beispiel K7MP-4XQ9-TR2W.";return;}
+  verbinden(c,t=>{err.textContent=t;});
+};
+document.getElementById("codeInput").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("codeSaveBtn").click();});
+
+function knopf(text,fn,haupt){
+  const b=document.createElement("button");b.textContent=text;b.onclick=()=>fn(b);if(haupt)b.className="haupt";return b;
+}
+function kopieren(b){
+  const ok=()=>{b.textContent="Kopiert";setTimeout(renderSync,1500);};
+  const nein=()=>{b.textContent="Bitte Code markieren";};
+  try{navigator.clipboard.writeText(codeSchoen(code())).then(ok,nein);}catch(e){nein();}
+}
+function kasten(el,titel,texte,mitCode,knoepfe){
+  el.innerHTML="";
+  const add=(tag,cls,text)=>{const x=document.createElement(tag);if(cls)x.className=cls;x.textContent=text;el.appendChild(x);return x;};
+  if(titel)add("h3","",titel);
+  texte.forEach(t=>add("p","",t));
+  if(mitCode)add("div","sync-code",codeSchoen(code()));
+  const zeile=add("div","sync-actions","");
+  knoepfe.forEach(k=>zeile.appendChild(k));
+}
+function renderSync(){
+  const c=code(),oben=document.getElementById("syncTop"),unten=document.getElementById("syncBox");
+  document.getElementById("syncSection").style.display=API&&(c||!ALT)?"":"none";
+  oben.style.display="none";
+  if(speicherFehler){
+    kasten(oben,"Speichern nicht möglich",["Dein Browser speichert gerade nichts. Beende den privaten Modus oder schaffe Platz auf dem Gerät."],false,[]);
+    oben.style.display="";
+  }
+  if(!API)return;
+  if(ALT&&!c){
+    kasten(oben,"Muraja'a zieht um",["Die App bekommt eine neue Adresse. Dein Fortschritt kommt mit."],false,
+      [knopf("Umziehen",umziehen,true)]);
+    oben.style.display="";
+  }else if(ALT){
+    const a=document.createElement("a");a.textContent="Neue App öffnen";a.className="haupt";
+    a.href=NEUE_ADRESSE+"/#code="+c;a.target="_blank";a.rel="noopener";
+    kasten(oben,"Muraja'a ist umgezogen",[basis().version?"Dein Fortschritt ist gesichert. Öffne die neue App, lege sie auf den Home-Bildschirm und gib dort einmal diesen Code ein:"
+      :"Dein Fortschritt wird gesichert. Bitte die App kurz offen lassen."],true,basis().version?[knopf("Code kopieren",kopieren),a]:[]);
+    oben.style.display="";
+  }else if(!c&&!hatFortschritt()){
+    kasten(oben,"Schon einen Code?",["Dann hol deinen Fortschritt auf dieses Gerät. Sonst fang einfach an."],false,[knopf("Code eingeben",openCodeModal,true)]);
+    oben.style.display="";
+  }else if(c&&!lager("muraja_code_gesehen")){
+    kasten(oben,"Dein persönlicher Code",["Damit holst du deinen Fortschritt auf ein neues Gerät. Bewahre ihn auf und zeige ihn niemandem."],true,
+      [knopf("Code kopieren",kopieren,true),knopf("Verstanden",()=>{lager("muraja_code_gesehen","1");renderSync();})]);
+    oben.style.display="";
+  }
+  if(c)kasten(unten,"",["Dein Fortschritt wird automatisch gesichert. Mit diesem Code holst du ihn auf ein anderes Gerät:"],true,
+    [knopf("Code kopieren",kopieren),knopf("Anderer Code",openCodeModal)]);
+  else kasten(unten,"",["Sobald du etwas einträgst, bekommst du hier deinen persönlichen Code."],false,[knopf("Code eingeben",openCodeModal)]);
+  if(c&&syncInfo.text){
+    const s=document.createElement("div");s.className="sync-status"+(syncInfo.warn?" warn":"");s.textContent=syncInfo.text;unten.appendChild(s);
+  }
+}
+function umziehen(b){
+  if(!hatFortschritt()){location.href=NEUE_ADRESSE+"/";return;}
+  b.disabled=true;codeAnlegen(true);sync();
+}
+// Neue Version da? Nur beim Zurückkommen in die App neu laden, nie mitten im Eintragen.
+async function versionPruefen(){
+  if(VERSION==="dev"||belegt())return;
+  try{
+    const v=(await(await fetch("/version.json",{cache:"no-store"})).json()).version;
+    if(!v||v===VERSION||belegt()||sessionStorage.getItem("muraja_neu")===v)return;
+    sessionStorage.setItem("muraja_neu",v);location.reload();
+  }catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"){
+    if(!belegt()&&fensterAbgleich())render();
+    sync();versionPruefen();
+  }else if(code()&&JSON.stringify(state)!==basis().daten)sync();
+});
+window.addEventListener("online",()=>sync());
+window.addEventListener("storage",e=>{if(e.key===KEY&&!belegt()&&fensterAbgleich()){render();}});
+
 load();applyTheme(state.theme);render();
+(function(){
+  const c=codeAus((location.hash.match(/code=([^&]+)/)||[])[1]||"");
+  if(c)history.replaceState(null,"",location.pathname+location.search);
+  codeAnlegen();renderSync();sync();
+  if(c&&API&&!ALT)verbinden(c,t=>{openCodeModal();document.getElementById("codeInput").value=codeSchoen(c);document.getElementById("codeError").textContent=t;});
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+})();
 </script>
 </body>
 </html>

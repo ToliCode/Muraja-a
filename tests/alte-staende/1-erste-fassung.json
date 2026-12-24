@@ -1,0 +1,1 @@
+{"groups":[{"id":"a","name":"Tag A","surahs":[{"id":"s1","n":2,"name":"Al-Baqarah","ar":"البقرة","p":48,"vFrom":1,"vTo":50},{"id":"s2","n":36,"name":"Ya-Sin","ar":"يس","p":6}]},{"id":"b","name":"Tag B","surahs":[{"id":"s3","n":67,"name":"Al-Mulk","ar":"الملك","p":2}]}],"checks":{"2026-08-20":{"s1":true,"s2":true},"2026-08-21":{"s3":true}}}
