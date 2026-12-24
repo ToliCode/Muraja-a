@@ -21,7 +21,7 @@
     --bg:#0c1b18; --surface:#11302a; --surface-2:#16423a; --line:#1f5246;
     --accent:#2fb59a; --accent-rgb:47,181,154; --accent-soft:#7fd9c6; --on-accent:#04211a;
     --sand:#e8dcc3; --sand-dim:#bcae93; --gold:#d9b14e; --red:#e07a6b;
-    --text:#eef5f1; --text-dim:#8fb3a8; --haar:rgba(255,255,255,.09);
+    --text:#eef5f1; --text-dim:#8fb3a8; --umriss:#5b766e; --haar:rgba(255,255,255,.09);
     --radius:16px; color-scheme:dark;
     --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   }
@@ -29,13 +29,13 @@
     --bg:#150f1f; --surface:#221833; --surface-2:#2e2145; --line:#3f2f5c;
     --accent:#a06ee0; --accent-rgb:160,110,224; --accent-soft:#c9a6f2; --on-accent:#1a0f2b;
     --sand:#e6dcf0; --sand-dim:#b4a3c9; --gold:#d9b14e; --red:#e07a6b;
-    --text:#f1ecf7; --text-dim:#a494bd;
+    --text:#f1ecf7; --text-dim:#a494bd; --umriss:#6f6283;
   }
   body[data-theme="blau"]{
     --bg:#0b1622; --surface:#122436; --surface-2:#183247; --line:#234563;
     --accent:#3f9fe0; --accent-rgb:63,159,224; --accent-soft:#8fcbf0; --on-accent:#04202f;
     --sand:#dbe6f0; --sand-dim:#9fb3c7; --gold:#d9b14e; --red:#e07a6b;
-    --text:#eaf2f9; --text-dim:#8ba7c2;
+    --text:#eaf2f9; --text-dim:#8ba7c2; --umriss:#586d82;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
   html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;}
@@ -43,76 +43,74 @@
   [lang="ar"]{unicode-bidi:isolate;}
   body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;
     padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-font-smoothing:antialiased;}
-  /* Abstände: 4 8 12 16 24 32. Schrift: 28 20 17 14 12. Gliedern mit Abstand statt mit Rahmen, höchstens eine Fläche. */
-  .wrap{max-width:560px;margin:0 auto;padding:18px 20px 72px;}
+  /* Abstände: 4 8 12 16 24 32. Schrift: 26 20 17 14, nie unter 13. Sand = Arabisch, Gold = Fokus und teilweise, Rot = Fokusbedarf und Warnung. Gliedern mit Abstand statt mit Rahmen, höchstens eine Fläche. */
+  .wrap{--rand:20px;--luft:14px;max-width:560px;margin:0 auto;padding:18px var(--rand) 72px;}
   h2{font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.3;}
   .link{background:none;border:0;color:var(--accent-soft);font:inherit;font-size:14px;font-weight:600;
     padding:14px 0 14px 18px;margin:-14px 0;cursor:pointer;flex-shrink:0;}
   .kopfzeile{display:flex;align-items:center;justify-content:space-between;gap:12px;}
 
   header{margin-bottom:20px;}
-  .kopfzeile.oben{min-height:32px;margin-bottom:4px;}
-  .eyebrow{flex:1;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--sand-dim);font-weight:600;}
-  .day-badge{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--sand-dim);}
-  .day-badge.today{color:var(--accent-soft);}
-  h1{font-size:28px;font-weight:700;letter-spacing:-.015em;line-height:1.2;}
-  .daten{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 14px;margin-top:4px;white-space:nowrap;font-size:15px;line-height:1.6;color:var(--sand-dim);}
-  .daten [lang="ar"]{font-size:17px;color:var(--gold);}
+  header .link{padding-left:8px;}
+  .heute{font-size:14px;font-weight:600;color:var(--text-dim);flex-shrink:0;}
+  h1{font-size:26px;font-weight:700;letter-spacing:-.015em;line-height:1.25;min-width:0;}
+  .daten{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 14px;margin-top:4px;white-space:nowrap;font-size:15px;line-height:1.6;color:var(--text-dim);}
+  .daten [lang="ar"]{font-size:17px;color:var(--sand-dim);}
 
   /* Kalender */
   .cal{margin-bottom:28px;}
   .cal-top{display:flex;align-items:center;justify-content:space-between;}
   .cal-title{flex:1;min-width:0;text-align:center;font-size:14px;line-height:1.4;color:var(--text-dim);}
-  .cal-title .htitle{color:var(--sand);font-weight:600;}
+  .cal-title .htitle{color:var(--text);font-weight:600;}
   .cal-title span{white-space:nowrap;} .cal-title .htitle:not(:empty)::after{content:" ·";color:var(--text-dim);}
   .cal-nav{background:none;border:0;color:var(--text-dim);width:44px;height:44px;font-size:24px;line-height:1;cursor:pointer;flex-shrink:0;}
   .cal-nav:first-child{margin-left:-14px;} .cal-nav:last-child{margin-right:-14px;}
   .cal-modes{display:flex;justify-content:center;gap:4px;margin-top:6px;}
   .cal-modes button{background:none;border:0;color:var(--text-dim);font:inherit;font-size:14px;font-weight:600;
     padding:10px 16px;border-radius:99px;cursor:pointer;white-space:nowrap;}
-  .cal-modes button.active{background:var(--surface);color:var(--text);}
-  .cnt{color:var(--red);margin-left:2px;}
+  .cal-modes button.active{background:var(--surface-2);color:var(--text);}
+  .cnt{color:var(--gold);margin-left:2px;}
 
-  .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;}
-  .cal-dow{text-align:center;font-size:12px;color:var(--text-dim);padding:4px 0;min-width:0;}
-  .cal-cell .wt{font-size:12px;color:var(--text-dim);line-height:1.1;margin-bottom:5px;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 0;width:100%;}
+  .cal-dow{text-align:center;font-size:13px;color:var(--text-dim);padding:4px 0;min-width:0;}
+  .cal-cell .wt{font-size:13px;color:var(--text-dim);line-height:1.1;margin-bottom:5px;}
   .cal-cell{min-width:0;min-height:60px;border-radius:14px;border:1px solid transparent;display:flex;
     flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 2px;cursor:pointer;overflow:hidden;}
   .cal-cell.leer{cursor:default;}
-  .cal-cell .gtag{font-size:11px;font-weight:600;color:var(--sand-dim);line-height:1.1;height:12px;overflow:hidden;max-width:100%;}
+  .cal-cell .gtag{font-size:13px;color:var(--text-dim);line-height:1.1;height:15px;overflow:hidden;max-width:100%;}
   .cal-cell .hd{font-size:17px;font-weight:600;line-height:1.1;}
-  .cal-cell .gd{font-size:12px;color:var(--text-dim);line-height:1.1;}
+  .cal-cell .gd{font-size:13px;color:var(--text-dim);line-height:1.1;}
   .cal-cell .stat{width:6px;height:6px;border-radius:99px;margin-top:2px;background:transparent;}
-  .cal-cell .stat.none{background:var(--line);}
+  .cal-cell .stat.none{background:var(--umriss);}
   .cal-cell .stat.done{background:var(--accent);}
   .cal-cell .stat.partial{background:var(--gold);}
   .cal-cell.today .hd{color:var(--accent-soft);}
   .cal-cell.sel{background:var(--surface-2);}
-  .sel .stat.none,.sel .wsdot.none{background:var(--text-dim);}
 
   .wkrow{display:flex;align-items:center;gap:12px;padding:14px 12px;margin:0 -12px;border-radius:14px;cursor:pointer;}
   .wkrow.sel{background:var(--surface-2);}
   .wkday{width:92px;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-start;}
   .wkde{font-size:15px;font-weight:600;color:var(--text);}
   .wkrow.today .wkde{color:var(--accent-soft);}
-  .wkar{font-size:15px;color:var(--gold);}
+  .wkar{font-size:15px;color:var(--sand-dim);}
   .wkmid{flex:1;min-width:0;}
   .wkgroups{font-size:15px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .wknone{color:var(--text-dim);}
-  .wkcustom{grid-column:1/-1;font-size:12px;color:var(--gold);text-align:right;}
+  .wkcustom{grid-column:1/-1;font-size:13px;color:var(--text-dim);text-align:right;}
   .wkdate{font-size:14px;color:var(--text-dim);margin-top:2px;}
   .wkstat{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:end;gap:3px 8px;flex-shrink:0;}
-  .wsdot{width:8px;height:8px;border-radius:99px;background:var(--line);}
+  .wsdot{width:8px;height:8px;border-radius:99px;}
+  .wsdot.none{background:var(--umriss);}
   .wsdot.done{background:var(--accent);}
   .wsdot.partial{background:var(--gold);}
   .wsnum{font-size:14px;color:var(--text-dim);}
 
-  .cal-legend{display:flex;gap:20px;justify-content:center;margin:12px 0;font-size:12px;color:var(--text-dim);}
+  .cal-legend{display:flex;gap:20px;justify-content:center;margin:12px 0;font-size:13px;color:var(--text-dim);}
   .cal-legend span{display:flex;align-items:center;gap:6px;}
   .cal-legend .lg{width:8px;height:8px;border-radius:99px;}
   .cal-legend .lg.done{background:var(--accent);}
   .cal-legend .lg.partial{background:var(--gold);}
-  .cal-legend .lg.none{background:var(--line);}
+  .cal-legend .lg.none{background:var(--umriss);}
 
   /* Verpasste Tage */
   .missed{margin-bottom:32px;}
@@ -132,7 +130,7 @@
   .switch button{background:none;border:0;color:var(--text-dim);font:inherit;font-size:15px;font-weight:600;text-align:left;padding:10px 14px;border-radius:22px;cursor:pointer;}
   .switch button.active{background:var(--accent);color:var(--on-accent);}
   .switch #zumFokus{color:var(--gold);}
-  .suggest-note{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;line-height:1.45;color:var(--sand-dim);margin-top:12px;}
+  .suggest-note{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;line-height:1.45;color:var(--text-dim);margin-top:12px;}
 
   .gblock{margin-top:20px;}
   .gblock+.gblock{margin-top:40px;}
@@ -145,21 +143,24 @@
   .surah-list{margin-top:6px;}
   .surah{background:var(--bg);}
   .surah+.surah{border-top:1px solid var(--haar);}
-  .surah-main{display:flex;align-items:center;gap:10px;}
-  .surah-tap{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:14px 0;cursor:pointer;border-radius:8px;}
-  .edit .surah-main{padding:12px 0;}
-  .check{width:26px;height:26px;border-radius:8px;border:2px solid var(--text-dim);border-color:color-mix(in srgb,var(--text-dim) 60%,transparent);flex-shrink:0;
+  .surah-main{display:flex;}
+  .surah-tap,.surah-auf{flex:1;min-width:0;display:flex;align-items:center;gap:var(--luft);padding:14px 0;cursor:pointer;border-radius:8px;}
+  .surah.done .surah-tap{flex:none;margin-left:calc(-1*var(--rand));padding:14px calc(var(--luft) - 4px) 14px var(--rand);}   /* nur das Kästchen nimmt das Häkchen weg */
+  .surah-auf{background:none;border:0;color:inherit;font:inherit;text-align:left;padding-left:4px;}
+  .surah.offen .surah-tap,.surah.offen .surah-auf{padding-bottom:4px;}
+  .edit .surah-main{align-items:center;gap:10px;padding:12px 0;}
+  .check{width:26px;height:26px;border-radius:8px;border:2px solid var(--umriss);flex-shrink:0;
     display:flex;align-items:center;justify-content:center;}
   .surah.done .check{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
   .check svg{width:15px;height:15px;opacity:0;}
   .surah.done .check svg{opacity:1;}
   .surah-info{flex:1;min-width:0;}
+  .surah-name,.surah-num{display:block;}
   .surah-name{font-size:17px;font-weight:600;line-height:1.3;}
   .surah.done .surah-name{color:var(--text-dim);}
   .surah-num{font-size:14px;color:var(--text-dim);margin-top:2px;line-height:1.4;}
-  .gblock:not(.edit) .surah.done .surah-num{display:none;}
   .surah-not{color:var(--red);}
-  .surah-ar{font-size:23px;line-height:1.4;color:var(--sand);flex-shrink:0;}
+  .surah-ar{font-size:23px;line-height:1.5;color:var(--sand);flex-shrink:0;}
   .surah.done .surah-ar{color:var(--sand-dim);}
   .surah-tools{display:flex;flex-shrink:0;margin-right:-10px;}
   .stool{background:none;border:0;color:var(--text-dim);width:40px;height:44px;font-size:17px;line-height:1;cursor:pointer;}
@@ -174,9 +175,9 @@
   .sortbar span{width:100%;}
 
   /* Kleine Knöpfe: gewählt gefüllt, sonst nur Text */
-  .method-row{display:flex;flex-wrap:wrap;gap:6px;margin:-8px 0 0 28px;padding-bottom:12px;}
+  .method-row{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0 calc(16px + var(--luft));padding-bottom:12px;}
   .mbtn,.flagbtn,.fbtn,.fminus,.nacts button,.sortbar button{position:relative;height:34px;background:none;border:0;color:var(--text-dim);
-    font:inherit;font-size:14px;font-weight:600;padding:0 12px;border-radius:99px;cursor:pointer;white-space:nowrap;}
+    font:inherit;font-size:14px;font-weight:600;padding:0 10px;border-radius:99px;cursor:pointer;white-space:nowrap;}
   .fbtn,.fminus,.nacts button,.sortbar button{background:var(--surface);padding:0 15px;height:38px;}
   .switch button,.cal-modes button{position:relative;}
   .mbtn::after,.flagbtn::after,.fbtn::after,.fminus::after,.nacts button::after,.sortbar button::after,.switch button::after,.cal-modes button::after{content:"";position:absolute;inset:-5px 0;}   /* Tippfläche mindestens 44 px */
@@ -233,7 +234,7 @@
   .sync-box h2{font-size:17px;margin-bottom:6px;}
   .sync-box p{font-size:14px;color:var(--text-dim);line-height:1.55;}
   .sync-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:21px;font-weight:700;letter-spacing:.06em;
-    color:var(--sand);text-align:center;background:var(--bg);border-radius:14px;padding:18px 6px;margin:16px 0;user-select:all;-webkit-user-select:all;}
+    color:var(--text);text-align:center;background:var(--bg);border-radius:14px;padding:18px 6px;margin:16px 0;user-select:all;-webkit-user-select:all;}
   .innen .sync-code{background:var(--surface);}
   .sync-actions{display:flex;gap:10px;margin-top:16px;}
   .sync-actions button,.sync-actions a{flex:1;min-width:0;background:var(--surface-2);border:1px solid transparent;color:var(--text);
@@ -267,7 +268,7 @@
   .row2{display:flex;gap:10px;}
   .row2 .field{flex:1;margin-bottom:0;}
   #verseFields{margin-bottom:22px;}
-  .hint{font-size:14px;color:var(--sand-dim);margin-top:8px;line-height:1.45;}
+  .hint{font-size:14px;color:var(--text-dim);margin-top:8px;line-height:1.45;}
   .hint.warn{color:var(--red);}
   .modal-foot{position:sticky;bottom:0;z-index:2;background:var(--surface);border-top:1px solid var(--haar);
     margin:4px -20px 0;padding:14px 20px calc(20px + env(safe-area-inset-bottom));}
@@ -289,7 +290,7 @@
   .mitem{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--haar);cursor:pointer;}
   .mitem:last-child{border-bottom:none;}
   .mitem.on{background:rgba(var(--accent-rgb),.1);}
-  .mbox{width:22px;height:22px;border-radius:7px;border:2px solid var(--text-dim);border-color:color-mix(in srgb,var(--text-dim) 60%,transparent);flex-shrink:0;
+  .mbox{width:22px;height:22px;border-radius:7px;border:2px solid var(--umriss);flex-shrink:0;
     display:flex;align-items:center;justify-content:center;}
   .mitem.on .mbox{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
   .mbox svg{width:12px;height:12px;opacity:0;}
@@ -306,7 +307,7 @@
   .fest{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;padding:6px 6px 6px 14px;font-size:15px;font-weight:600;
     color:var(--accent-soft);background:rgba(var(--accent-rgb),.12);border-radius:14px;}
   .nichts{padding:18px;text-align:center;color:var(--text-dim);font-size:14px;}
-  .mitem .schon{color:var(--gold);}
+  .mitem .schon{color:var(--text);}
 
   .wd-pick{display:flex;gap:4px;}
   .wd-pick button{flex:1;min-width:0;background:var(--bg);border:0;color:var(--text-dim);
@@ -318,24 +319,25 @@
   /* Fokus-Fenster */
   .fmode{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
   .gname,.surah-name,.gblock-name,.ftitle,.fcontent,.fname,.fsub,.nname,.nsub,.mg,.switch button,.add-btn,#suggestText,#confirmText,.hint{min-width:0;overflow-wrap:anywhere;}
+  @media(max-width:380px){h1{font-size:24px;}}
   @media(max-width:360px){
-    .wrap{padding-left:16px;padding-right:16px;} h1{font-size:24px;} .daten{font-size:14px;} .daten [lang="ar"]{font-size:15px;}
-    .surah-tap{gap:12px;} .surah-ar{font-size:20px;} .method-row{margin-left:0;gap:6px;}
-    .mbtn,.flagbtn,.fbtn,.nacts button,.sortbar button{padding:0 11px;font-size:13px;}
+    .wrap{--rand:16px;--luft:12px;} .daten{font-size:14px;} .daten [lang="ar"]{font-size:15px;}
+    .surah-ar{font-size:20px;}
+    .fbtn,.nacts button,.sortbar button{padding:0 11px;font-size:13px;}
     .cal-title.zwei .htitle{display:block;} .cal-title.zwei .htitle:not(:empty)::after{content:"";}
     .cal-modes button{padding:10px 12px;} .wkday{width:86px;} .wkrow{gap:8px;} .stool{width:34px;}
   }
+  @media(max-width:340px){h1{font-size:20px;} .method-row{margin-left:0;} .mbtn,.flagbtn{font-size:13px;}}
 </style>
 </head>
 <body>
 <main class="wrap">
   <header>
-    <div class="kopfzeile oben">
-      <span class="eyebrow">Murāja'a</span>
-      <span class="day-badge today" id="dayBadge">Heute</span>
+    <div class="kopfzeile">
+      <h1 id="todayLabel"></h1>
+      <span class="heute" id="dayBadge">Heute</span>
       <button class="link" id="jumpToday" style="display:none;">Zu heute</button>
     </div>
-    <h1 id="todayLabel"></h1>
     <div class="daten"><span id="dateHijri"></span><span id="dateAr" lang="ar" dir="rtl"></span></div>
   </header>
 
@@ -799,7 +801,8 @@ let calMode="";   // "" = nur die Wochenzeile, sonst aufgeklappt: week, month od
 let calCursor=new Date();
 let missedExpanded=false;
 let needsExpanded=false;
-let needsAuf=null;       // Eintrag, dessen Knöpfe gerade offen sind
+let needsAuf=null;       // Fokusbedarf, dessen Knöpfe gerade offen sind
+let surahAuf=null;       // abgehakte Surah, bei der Gelesen, Auswendig und Fokusbedarf offen stehen
 let editGroups={};   // groupId -> bool (edit mode for surah list)
 let editingGroupId=null;
 
@@ -1010,7 +1013,7 @@ function missedDays(){
 // Wer kurz nach Mitternacht noch fertig wird, bleibt auf seinem Tag.
 const PAUSE=3*3600000;
 let zuletzt=Date.now(),gezeichnetAm="";
-function heuteWaehlen(){selectedDate=new Date();calCursor=new Date();render();}
+function heuteWaehlen(){selectedDate=new Date();calCursor=new Date();surahAuf=null;render();}
 function tagPruefen(){
   if(document.querySelector(".dragging"))return;
   if(selKey()!==todayKey()&&Date.now()-zuletzt>PAUSE){
@@ -1029,12 +1032,9 @@ function fokusAuf(f){const x=document.querySelector('[data-f="'+CSS.escape(f)+'"
 function zeichnen(){
   const d=selectedDate,h=hijri(d),k=selKey(),heute=todayKey(),wd=WD[d.getDay()];
   gezeichnetAm=heute;
-  document.getElementById("todayLabel").textContent=wd.de+", "+kurzDatum.format(d)+(k.slice(0,4)===heute.slice(0,4)?"":" "+d.getFullYear());
+  document.getElementById("todayLabel").textContent=wd.de+", "+(kurzDatum.format(d)+(k.slice(0,4)===heute.slice(0,4)?"":" "+d.getFullYear())).replace(/ /g,"\u00a0");
   document.getElementById("dateHijri").textContent=hijriText(h);
   document.getElementById("dateAr").textContent=h.m?wd.ar+" "+h.ar:wd.ar;
-  const badge=document.getElementById("dayBadge");
-  badge.textContent=k===heute?"Heute":k>heute?"Zukunft":"Vergangen";
-  badge.className="day-badge"+(k===heute?" today":"");
   document.getElementById("resetBtn").style.display=state.checks[k]?"":"none";
 
   renderCalendar();
@@ -1196,7 +1196,7 @@ function renderDay(){
     const editing=!!editGroups[gid];
     block.innerHTML=
       '<div class="kopfzeile"><div>'+(mehrere?'<h2 class="gblock-name">'+esc(g.name)+'</h2>':'')+
-      '<div class="gblock-meta">'+(gd&&gd===vis.length?"<b>Alles erledigt</b>":[vis.length?"<b>"+gd+" von "+vis.length+"</b>":"",gAyat?zahl(gAyat,"Vers","Verse").replace(" ","\u00a0"):"",pages?"ca.\u00a0"+fmtPages(pages)+(pages===1?"\u00a0Seite":"\u00a0Seiten"):""].filter(Boolean).join(" · "))+'</div></div>'+
+      '<div class="gblock-meta">'+(gd&&gd===vis.length?"<b>Alles erledigt</b>":[vis.length?"<b>"+gd+" von "+vis.length+"</b>":"",gAyat?zahl(gAyat,"Vers","Verse").replace(" ","\u00a0"):"",pages?fmtPages(pages)+(pages===1?"\u00a0Seite":"\u00a0Seiten"):""].filter(Boolean).join(" · "))+'</div></div>'+
       (g.surahs.length?'<button class="link edit-toggle" data-f="e'+esc(gid)+'">'+(editing?"Fertig":"Bearbeiten")+'</button>':'')+
       '</div>'+(vis.length?'<div class="progress-bar" aria-hidden="true"><div class="progress-fill" style="width:'+gd/vis.length*100+'%"></div></div>':'')+
       (editing&&g.surahs.length>1?'<div class="sortbar"><span>Ziehen am ⠿ oder sortieren:</span>'+
@@ -1226,9 +1226,9 @@ function renderDay(){
       if(!editing&&!surahOn(s,k))return;
       const mark=checks[s.id];
       const done=!!mark;
-      const mm=methodsOf(mark);
+      const mm=methodsOf(mark),auf=done&&surahAuf===s.id;
       const el=document.createElement("div");
-      el.className="surah"+(done?" done":"");
+      el.className="surah"+(done?" done":"")+(auf?" offen":"");
       const info=s.n?surahByNum(s.n):null,name=nameVon(s),nd=needOf(s.id),sid=esc(s.id);
       const sub=[   // geschützte Leerzeichen: Umbruch nur zwischen den Angaben
         s.n?"Surah\u00a0"+s.n:"",
@@ -1236,9 +1236,10 @@ function renderDay(){
         s.vFrom?"Vers\u00a0"+s.vFrom+"–"+s.vTo+(info&&editing?" von\u00a0"+info.ayat:""):(info?info.ayat+"\u00a0Verse":""),
         s.p?fmtPages(s.p)+"\u00a0"+(s.p===1?"Seite":"Seiten"):""
       ].filter(Boolean).join(" · ");
-      const text='<div class="surah-info"><div class="surah-name">'+esc(name)+'</div>'+
-        '<div class="surah-num">'+esc(sub)+'</div>'+
-        (nd.count&&!done?'<div class="surah-num surah-not">Fokusbedarf\u00a0'+nd.count+'×</div>':'')+'</div>';
+      const wie=[mm.read?"gelesen":"",mm.memo?"auswendig":""].filter(Boolean).join(", "),not='<span class="surah-not">Fokusbedarf\u00a0'+nd.count+'×</span>';
+      const text='<span class="surah-info"><span class="surah-name">'+esc(name)+'</span>'+(auf&&!editing?'':'<span class="surah-num">'+
+        (editing||!done?esc(sub)+(nd.count?'<br>'+not:''):esc(wie||sub)+(nd.count?' · '+not:''))+'</span>')+'</span>';
+      const ar='<span class="surah-ar" lang="ar" dir="rtl">'+esc(arVon(s))+'</span>';
       el.innerHTML=editing?
         '<div class="surah-main"><div class="drag" title="Ziehen" aria-hidden="true">⠿</div>'+text+
           '<div class="surah-tools">'+
@@ -1246,10 +1247,10 @@ function renderDay(){
           '<button class="stool ed" aria-label="Bearbeiten">✎</button>'+
           '<button class="stool del" aria-label="Entfernen">×</button></div></div>':
         '<div class="surah-main">'+
-          '<div class="surah-tap" role="checkbox" tabindex="0" aria-checked="'+done+'" data-f="s'+sid+'">'+
-            '<div class="check">'+CHECK_SVG+'</div>'+text+
-            '<div class="surah-ar" lang="ar" dir="rtl">'+esc(arVon(s))+'</div></div></div>'+
-        (done?'<div class="method-row">'+
+          '<div class="surah-tap" role="checkbox" tabindex="0" aria-checked="'+done+'" data-f="s'+sid+'"'+(done?' aria-label="'+esc(name)+'"':'')+'>'+
+            '<span class="check">'+CHECK_SVG+'</span>'+(done?'':text+ar)+'</div>'+
+          (done?'<button class="surah-auf" aria-expanded="'+auf+'" data-f="o'+sid+'">'+text+ar+'</button>':'')+'</div>'+
+        (auf?'<div class="method-row">'+
           '<button class="mbtn'+(mm.read?" active":"")+'" data-m="read" data-f="r'+sid+'" aria-pressed="'+mm.read+'">Gelesen</button>'+
           '<button class="mbtn'+(mm.memo?" active":"")+'" data-m="memo" data-f="m'+sid+'" aria-pressed="'+mm.memo+'">Auswendig</button>'+
           '<button class="flagbtn'+(nd.count?' on':'')+'" data-f="b'+sid+'" aria-label="Fokusbedarf merken'+(nd.count?', bisher '+nd.count+'×':'')+'">Fokusbedarf'+(nd.count?' '+nd.count:'')+'</button>'+
@@ -1265,7 +1266,8 @@ function renderDay(){
       }else{
         el.querySelector(".surah-tap").onclick=()=>toggle(s.id);
         el.querySelectorAll(".mbtn").forEach(b=>b.onclick=()=>setMethod(s.id,b.dataset.m));
-        if(done)el.querySelector(".flagbtn").onclick=()=>markNeed(s.id);
+        if(done)el.querySelector(".surah-auf").onclick=()=>{surahAuf=auf?null:s.id;render();};
+        if(auf)el.querySelector(".flagbtn").onclick=()=>markNeed(s.id);
       }
       list.appendChild(el);
     });
@@ -1344,6 +1346,7 @@ function renderCalendar(){
   const sichtbar=monat?keyOf(calCursor).slice(0,7)===todayKey().slice(0,7):isSameDay(startOfWeek(calCursor),startOfWeek(new Date()));
   const heuteDa=sichtbar&&selKey()===todayKey();
   document.getElementById("jumpToday").style.display=heuteDa?"none":"";
+  document.getElementById("dayBadge").style.display=heuteDa?"":"none";
   document.getElementById("calLegend").style.display=calMode==="week"||monat?"":"none";
   const body=document.getElementById("calBody");
   if(monat)renderMonth(body);else if(calMode==="week")renderWeek(body);else renderZeile(body);
@@ -1358,10 +1361,11 @@ function tagAttribute(cls,d,t){ // gemeinsame Angaben für Wochenzeile und Monat
   return ' class="'+cls+(heute?" today":"")+(sel?" sel":"")+'" data-d="'+k+'" data-f="t'+k+'" role="button" tabindex="0" aria-pressed="'+sel+'"'+(heute?' aria-current="date"':'')+
     ' aria-label="'+esc([langDatum.format(d),hijriText(hijri(d)),namen(t.ids),t.total?t.done+" von "+t.total+" erledigt":""].filter(Boolean).join(", "))+'"';
 }
+function punktVon(d,t){return t.st==="none"&&keyOf(d)>=todayKey()?"":t.st;}   // was noch kommt, ist nicht «offen»
 function tagFeld(d,schlicht){
-  const t=dayTotals(d),h=hijri(d).t,tag=t.ids.length>1?t.ids.length+"×":t.ids.length?shortName(getGroup(t.ids[0]).name):"";
+  const t=dayTotals(d),h=hijri(d).t,punkt=punktVon(d,t),tag=t.ids.length>1?t.ids.length+"×":t.ids.length?shortName(getGroup(t.ids[0]).name):"";
   return '<div'+tagAttribute("cal-cell",d,t)+'>'+(schlicht?'<span class="wt">'+WD[d.getDay()].kurz+'</span>':'<span class="gtag">'+esc(tag)+'</span>')+'<span class="hd">'+(h||d.getDate())+'</span>'+
-    '<span class="gd">'+d.getDate()+'</span><span class="stat '+t.st+'"></span></div>';
+    '<span class="gd">'+d.getDate()+'</span><span class="stat '+punkt+'"></span></div>';
 }
 function wochentage(){return WD.map(x=>'<div class="cal-dow">'+x.kurz+'</div>').join("");}
 function wochenStart(schlicht){ // setzt auch den Titel, in der Wochenzeile reichen die Monate
@@ -1399,7 +1403,7 @@ function renderWeek(body){
       '<div class="wkday"><span class="wkde">'+w.de+'</span><span class="wkar" lang="ar" dir="rtl">'+w.ar+'</span></div>'+
       '<div class="wkmid"><div class="wkgroups">'+(t.ids.length?esc(namen(t.ids)):'<span class="wknone">—</span>')+'</div>'+
         '<div class="wkdate">'+esc(kurzDatum.format(d)+(h.m?" · "+h.t+". "+h.m:"")).replace(/(\d\.) /g,"$1\u00a0")+'</div></div>'+
-      '<div class="wkstat">'+(t.total?'<span class="wsdot '+t.st+'"></span><span class="wsnum">'+t.done+'/'+t.total+'</span>':'')+
+      '<div class="wkstat">'+(t.total?'<span class="wsdot '+punktVon(d,t)+'"></span><span class="wsnum">'+t.done+'/'+t.total+'</span>':'')+
         (isCustomDay(d)?'<span class="wkcustom">geändert</span>':'')+'</div></div>';
   }
   body.innerHTML=html+'</div>';
@@ -1409,7 +1413,7 @@ function renderWeek(body){
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function shortName(n){const m=String(n).match(/([A-Za-z0-9\u00C0-\u017F]+)\s*$/);return(m?m[1]:n).slice(0,4);}
 function selectDay(d){ // Tag gewählt: Kalender zuklappen, die Liste steht gleich darunter
-  selectedDate=new Date(d);calCursor=new Date(d);calMode="";render();
+  selectedDate=new Date(d);calCursor=new Date(d);calMode="";surahAuf=null;render();
   window.scrollTo({top:0,behavior:sanft()});
 }
 function sanft(){return matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";}
@@ -1417,7 +1421,7 @@ function zeig(id){document.getElementById(id).scrollIntoView({behavior:sanft()})
 function toggle(id){
   const k=selKey();
   if(!state.checks[k])state.checks[k]={};
-  if(state.checks[k][id])delete state.checks[k][id];else state.checks[k][id]=true;
+  if(state.checks[k][id]){delete state.checks[k][id];surahAuf=null;}else{state.checks[k][id]=true;surahAuf=id;}
   if(!Object.keys(state.checks[k]).length)delete state.checks[k];
   save();render();
 }

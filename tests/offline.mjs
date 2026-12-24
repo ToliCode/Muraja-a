@@ -42,7 +42,7 @@ await p.evaluate(() => { state.checks['2026-12-01'] = { s1: true }; save(); }); 
 
 await aus();
 await p.reload();
-assert.match(await p.textContent('h1'), /^\w+, \d+\. /);
+assert.match(await p.textContent('h1'), /^\w+, \d+\.\s/);
 assert.ok(await p.evaluate(() => state.checks['2026-12-01'].s1)); await sync();
 assert.match(await status(), /Keine Verbindung. Alles Bisherige ist gesichert/);
 await p.evaluate(() => { state.checks['2026-12-02'] = { s1: true }; save(); }); await sync();
@@ -60,8 +60,8 @@ await p.reload(); assert.equal(await p.evaluate(() => VERSION), 'neueversion1');
 await aus(); await p.reload(); assert.equal(await p.evaluate(() => VERSION), 'neueversion1'); await an();
 ok('Update kommt sofort an und gilt danach auch offline');
 
-art = 'fehler'; await p.reload(); assert.match(await p.textContent('h1'), /^\w+, \d+\. /);
-art = 'haengt'; const t = Date.now(); await p.reload(); assert.match(await p.textContent('h1'), /^\w+, \d+\. /);
+art = 'fehler'; await p.reload(); assert.match(await p.textContent('h1'), /^\w+, \d+\.\s/);
+art = 'haengt'; const t = Date.now(); await p.reload(); assert.match(await p.textContent('h1'), /^\w+, \d+\.\s/);
 assert.ok(Date.now() - t < 6000);
 ok('Serverfehler und hängendes Netz: gespeicherte Seite');
 

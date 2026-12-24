@@ -39,12 +39,16 @@ offen sein können. Grenze: 1,9 MB pro Person (D1 erlaubt 2 MB), das reicht bei 
 
 ## Aufbau der Seite
 
-- Reihenfolge: Datum, Wochenzeile, Tagesliste, Fokus, Fokusbedarf, zuletzt «Verwalten» (zugeklappt: Gruppen, Fokus,
+- Reihenfolge: Datum als Titel, Wochenzeile, Tagesliste, Fokus, Fokusbedarf, zuletzt «Verwalten» (zugeklappt: Gruppen, Fokus,
   Farbe, Sicherung). Die ersten Suren müssen beim Öffnen ohne Scrollen sichtbar sein. «Woche», «Monat» und «Verpasst»
   klappen auf (`calMode`), nach der Wahl eines Tages wieder zu.
-- Luftig halten: Gliedern mit Abstand (4 8 12 16 24 32) statt mit Rahmen, keine Fläche in einer Fläche, Schrift 28 20 17
-  14 12. Gewähltes ist gefüllt, alles andere nur Text. Jede Angabe steht einmal, Hinweise nur bei Abweichung vom Plan.
-  Seltenes gehört unter «Bearbeiten» oder «Verwalten», nicht in die Tagesliste.
+- Luftig halten: Gliedern mit Abstand (4 8 12 16 24 32) statt mit Rahmen, keine Fläche in einer Fläche, Schrift 26 20 17
+  14, nie unter 13. Gewähltes ist gefüllt, alles andere nur Text. Jede Angabe steht einmal, Hinweise nur bei Abweichung
+  vom Plan. Seltenes gehört unter «Bearbeiten» oder «Verwalten», nicht in die Tagesliste.
+- Farben mit einer Bedeutung: Akzent = antippbar oder erledigt, Sand = Arabisch, Gold = Fokus und teilweise, Rot =
+  Fokusbedarf und Warnung.
+- Offene Zeile: überall antippen hakt ab. Abgehakte Zeile: nur das Kästchen nimmt das Häkchen weg, der Rest klappt
+  «Gelesen», «Auswendig» und «Fokusbedarf» auf (`surahAuf`). Zugeklappt steht das Ergebnis als Wort.
 - Tippflächen mindestens 44 px, kleine Knöpfe vergrössert ein unsichtbarer Rand (`::after`).
 - Genau ein `<script>` in `index.html` und keine Klicks im HTML (`onclick=`): `bauen.mjs` lässt über die
   Content-Security-Policy nur dieses eine Skript zu, alles andere sperrt der Browser.

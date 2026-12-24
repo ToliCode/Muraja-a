@@ -41,11 +41,11 @@ const pruefungen = {
   async tageswechsel() {
     const p = await app(); await p.click('.surah-tap');
     await p.zurueck('2026-12-25T00:10:00');
-    assert.equal(await p.textContent('#dayBadge'), 'Vergangen'); assert.match(await p.textContent('#todayLabel'), /Donnerstag, 24/);
+    assert.ok(!await p.isVisible('#dayBadge') && await p.isVisible('#jumpToday')); assert.match(await p.textContent('#todayLabel'), /Donnerstag, 24/);
     await p.locator('.surah-tap').nth(1).click(); assert.equal(await p.haken('2026-12-24'), 'a1,a2', 'kurz nach Mitternacht noch der alte Tag');
     await p.auf('verwGruppen'); await p.click('#addGroupBtn'); await p.fill('#groupNameInput', 'Offen');
     await p.zurueck('2026-12-25T06:30:00');
-    assert.equal(await p.textContent('#dayBadge'), 'Heute'); assert.match(await p.textContent('#todayLabel'), /Freitag, 25/);
+    assert.ok(await p.isVisible('#dayBadge') && !await p.isVisible('#jumpToday')); assert.match(await p.textContent('#todayLabel'), /Freitag, 25/);
     assert.equal(await p.inputValue('#groupNameInput'), 'Offen', 'angefangene Eingabe bleibt'); await p.keyboard.press('Escape');
     await p.click('.surah-tap'); assert.equal(await p.haken('2026-12-25'), 'b1'); assert.equal(await p.haken('2026-12-24'), 'a1,a2');
     assert.equal(await p.textContent('#missedBtn'), 'Verpasst 2'); await p.click('#missedBtn');
@@ -58,7 +58,7 @@ const pruefungen = {
   async tagesliste() {
     const p = await app(stand({ focus: [{ id: 'f1', title: 'Vertiefen', items: [surah('x', 67, 'Al-Mulk', 2.5)], mode: 'open', days: [], start: '2026-12-01', date: null }] }));
     const oben = w => p.locator(w).first().evaluate(x => x.getBoundingClientRect().top + scrollY);
-    assert.ok(await oben('.surah') < 460, 'die ersten Suren sind ohne Scrollen da'); assert.equal(await p.locator('.cal-cell').count(), 7);
+    assert.ok(await oben('.surah') < 420, 'die ersten Suren sind ohne Scrollen da'); assert.equal(await p.locator('.cal-cell').count(), 7);
     assert.ok(!await p.isVisible('#suggestNote'), 'Hinweis nur, wenn der Tag vom Plan abweicht'); assert.equal(await p.locator('.verwalten details[open]').count(), 0);
     assert.deepEqual(await p.locator('.stand').allTextContents(), ['Tag A, Tag B', '1 aktiv', 'Grün', await p.textContent('#standSicherung')]);
     await p.click('#zumFokus'); assert.ok(await p.locator('#focusBox').evaluate(x => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; }), 'springt zum Fokus');
@@ -72,8 +72,21 @@ const pruefungen = {
     await p.click('.mrow[data-f="v2026-12-15"]'); for (const i of ['a1', 'a2']) await p.click(`[data-f=s${i}]`);
     assert.equal(await p.textContent('#weiterBtn'), 'Nächster verpasster Tag: Mo., 14. Dez.'); await p.click('#weiterBtn'); assert.match(await p.textContent('#todayLabel'), /Montag, 14/); await p.click('[data-f=sb2]');
     assert.ok(!await p.isVisible('#missedBtn') && !await p.isVisible('#missedBox') && !await p.isVisible('#weiterBtn'), 'alles nachgeholt');
-    assert.equal(await p.textContent('.gblock-meta'), 'Alles erledigt'); await p.click('#jumpToday'); assert.match(await p.textContent('.gblock-meta'), /^0 von 2 · 133\sVerse · ca\.\s14,5\sSeiten$/);
+    assert.equal(await p.textContent('.gblock-meta'), 'Alles erledigt'); await p.click('#jumpToday'); assert.match(await p.textContent('.gblock-meta'), /^0 von 2 · 133\sVerse · 14,5\sSeiten$/);
     ok('Tagesliste oben, Kalender klappt auf und zu, Verpasstes nachholen');
+  },
+  async abhaken() {
+    const p = await app(), zeile = i => p.locator('.surah').nth(i), merk = () => p.evaluate(() => JSON.stringify(state.checks[todayKey()] || {}));
+    await zeile(0).locator('.surah-ar').click(); assert.equal(await merk(), '{"a1":true}', 'offene Zeile: überall antippen hakt ab');
+    await p.click('[data-f=ra1]'); await p.click('[data-f=ma1]'); assert.equal(await merk(), '{"a1":"both"}'); assert.equal(await p.locator('.method-row').count(), 1);
+    const y = () => p.evaluate(() => document.querySelector('.verwalten').getBoundingClientRect().top), vorher = await y();
+    await p.click('[data-f=sa2]'); assert.equal(await p.locator('.method-row').count(), 1, 'nur bei der zuletzt abgehakten offen'); assert.ok(await p.isVisible('[data-f=ra2]')); assert.equal(await y(), vorher, 'was darunter steht, springt nicht');
+    assert.equal(await zeile(0).locator('.surah-num').textContent(), 'gelesen, auswendig', 'Ergebnis als Wort');
+    await zeile(0).locator('.surah-ar').click(); assert.equal(await merk(), '{"a1":"both","a2":true}', 'Antippen klappt nur auf, das Häkchen bleibt'); await p.click('[data-f=ra1]'); assert.equal(await merk(), '{"a1":"memo","a2":true}');
+    assert.ok(await p.evaluate(() => { const z = document.querySelector('.offen'); return z.querySelector('.mbtn').getBoundingClientRect().top - z.querySelector('.surah-tap').getBoundingClientRect().bottom >= 5; }), 'Abstand zwischen Häkchen und Knöpfen');
+    await p.click('[data-f=sa1]'); assert.equal(await merk(), '{"a2":true}', 'nur das Kästchen nimmt es weg'); assert.equal(await p.locator('.method-row').count(), 0);
+    await p.click('[data-f=oa2]'); assert.equal(await p.locator('.method-row').count(), 1); await p.click('[data-d="2026-12-23"]'); await p.click('#jumpToday'); assert.equal(await p.locator('.method-row').count(), 0, 'anderer Tag: alles wieder zugeklappt');
+    ok('Abhaken, Ergebnis als Wort, kein Häkchen aus Versehen weg');
   },
   async wochenplan() {
     const p = await app(), vorher = await p.tage(); assert.equal(vorher.split(' ').filter(x => x === '2/2').length, 21);
@@ -167,7 +180,8 @@ const pruefungen = {
   async tastatur() {
     const p = await app(); await p.focus('.surah-tap'); await p.keyboard.press('Space');
     assert.equal(await p.haken('2026-12-24'), 'a1'); assert.equal(await p.evaluate(() => document.activeElement.dataset.f), 'sa1', 'Fokus bleibt auf der Surah');
-    assert.equal(await p.getAttribute('.surah-tap', 'aria-checked'), 'true');
+    assert.equal(await p.getAttribute('.surah-tap', 'aria-checked'), 'true'); await p.focus('.surah-auf'); await p.keyboard.press('Enter');
+    assert.deepEqual(await p.evaluate(() => [document.activeElement.dataset.f, document.activeElement.getAttribute('aria-expanded')]), ['oa1', 'false']);
     await p.focus('#verwGruppen summary'); await p.keyboard.press('Enter'); await p.focus('#addGroupBtn'); await p.keyboard.press('Enter'); assert.ok(await p.isVisible('#groupModal'));
     assert.ok(await p.evaluate(() => document.querySelector('main').inert && document.getElementById('groupModal').contains(document.activeElement)));
     await p.keyboard.press('Escape'); assert.ok(!await p.isVisible('#groupModal'));
@@ -199,8 +213,8 @@ const pruefungen = {
       const schwach = await p.evaluate(() => {
         const s = getComputedStyle(document.body), hell = f => { const [r, g, b] = f.match(/\w\w/g).map(x => { x = parseInt(x, 16) / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
         const v = n => { const w = s.getPropertyValue('--' + n).trim(); if (!/^#\w{6}$/.test(w)) throw new Error(n + ' ist keine Farbe: ' + w); return hell(w); };
-        const paare = [['on-accent', 'accent'], ['red', 'bg'], ['red', 'surface'], ...['text', 'text-dim', 'accent-soft', 'sand-dim', 'gold'].flatMap(f => ['bg', 'surface', 'surface-2'].map(h => [f, h]))];
-        return paare.map(([a, b]) => { const x = v(a), y = v(b); return [a + ' auf ' + b, +((Math.max(x, y) + .05) / (Math.min(x, y) + .05)).toFixed(2)]; }).filter(x => x[1] < 4.5);
+        const paare = [['umriss', 'bg'], ['on-accent', 'accent'], ['red', 'bg'], ['red', 'surface'], ...['text', 'text-dim', 'accent-soft', 'sand-dim', 'gold'].flatMap(f => ['bg', 'surface', 'surface-2'].map(h => [f, h]))];
+        return paare.map(([a, b]) => { const x = v(a), y = v(b); return [a + ' auf ' + b, +((Math.max(x, y) + .05) / (Math.min(x, y) + .05)).toFixed(2)]; }).filter(x => x[1] < (x[0] === 'umriss auf bg' ? 3 : 4.5));
       });
       assert.deepEqual(schwach, [], theme + ': zu wenig Kontrast');
       const farbe = (w, e) => p.locator(w).first().evaluate((x, e) => getComputedStyle(x)[e], e);
