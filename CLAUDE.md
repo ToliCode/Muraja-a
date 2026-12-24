@@ -53,6 +53,7 @@ offen sein können. Grenze: 1,9 MB pro Person (D1 erlaubt 2 MB), das reicht bei 
 - Tippflächen mindestens 44 px, kleine Knöpfe vergrössert ein unsichtbarer Rand (`::after`).
 - Genau ein `<script>` in `index.html` und keine Klicks im HTML (`onclick=`): `bauen.mjs` lässt über die
   Content-Security-Policy nur dieses eine Skript zu, alles andere sperrt der Browser.
+- Seitenzahlen sind nie genau: immer über `circaSeiten()` ausgeben («ca. 6 Seiten»), nie `fmtPages()` allein.
 - Namen der Suren kommen aus `SURAH_DB` (`nameVon()`, `arVon()`). Gespeicherte Namen zählen nur bei eigenen Einträgen.
   Eingegebene Texte immer mit `esc()` oder `textContent` ausgeben.
 - Farben nur über die Variablen der drei Themen. Schrift auf Knöpfen in der Themenfarbe: `--on-accent`.

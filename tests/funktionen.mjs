@@ -72,7 +72,7 @@ const pruefungen = {
     await p.click('.mrow[data-f="v2026-12-15"]'); for (const i of ['a1', 'a2']) await p.click(`[data-f=s${i}]`);
     assert.equal(await p.textContent('#weiterBtn'), 'Nächster verpasster Tag: Mo., 14. Dez.'); await p.click('#weiterBtn'); assert.match(await p.textContent('#todayLabel'), /Montag, 14/); await p.click('[data-f=sb2]');
     assert.ok(!await p.isVisible('#missedBtn') && !await p.isVisible('#missedBox') && !await p.isVisible('#weiterBtn'), 'alles nachgeholt');
-    assert.equal(await p.textContent('.gblock-meta'), 'Alles erledigt'); await p.click('#jumpToday'); assert.match(await p.textContent('.gblock-meta'), /^0 von 2 · 133\sVerse · 14,5\sSeiten$/);
+    assert.equal(await p.textContent('.gblock-meta'), 'Alles erledigt'); await p.click('#jumpToday'); assert.match(await p.textContent('.gblock-meta'), /^0 von 2 · 133\sVerse · ca\.\s14,5\sSeiten$/);
     ok('Tagesliste oben, Kalender klappt auf und zu, Verpasstes nachholen');
   },
   async abhaken() {
@@ -136,6 +136,22 @@ const pruefungen = {
     assert.equal(await eintrag({ n: 67 }), 8.5);
     await p.click('[data-d="2026-12-21"]'); await p.click('.edit-toggle'); await p.click('.add-btn'); assert.match(await p.textContent('#surahAbHint'), /Zählt ab Montag, 21/);
     ok('Suren eintragen, Seiten rechnen, nichts doppelt');
+  },
+  async seiten() {
+    const p = await app(), ohne = async (wo, mindestens) => {   // Seitenzahlen sind nie genau
+      const alle = [...(await p.evaluate(() => document.body.innerText)).matchAll(/(\S*)\s\d[\d,]*\sSeiten?(?!\S*[a-zäöü])/g)];
+      assert.ok(alle.length >= mindestens, `${wo}: nur ${alle.length} Seitenzahlen gefunden`); assert.deepEqual(alle.filter(x => x[1] !== 'ca.').map(x => x[0]), [], wo + ': ohne «ca.»');
+    };
+    await ohne('Liste', 3); await p.click('.edit-toggle'); await ohne('Bearbeiten', 3);
+    await p.click('.add-btn'); await p.selectOption('#surahPickSelect', '67'); await p.fill('#surahPagesInput', '8,5'); await ohne('Surah hinzufügen', 5);
+    assert.match(await p.textContent('#surahInfo'), /ganze Surah ca\.\s2,5\sSeiten$/); assert.match(await p.textContent('#pagesHint'), /Berechnet wären es ca\.\s2,5\sSeiten\.$/);
+    await p.selectOption('#surahPickSelect', '1'); assert.match(await p.textContent('#surahInfo'), /ganze Surah ca\.\s1\sSeite$/);
+    await p.click('#scopeRangeBtn'); await p.selectOption('#surahFromSelect', '105'); await p.selectOption('#surahToSelect', '114'); await p.click('#rangeApplyBtn'); await ohne('Mehrere', 4);
+    for (const breite of [320, 375]) {
+      const q = await app(stand(), { breite }); await q.evaluate(() => { getGroup('a').surahs = SURAH_DB.map((x, i) => ({ id: 'x' + i, n: x[0], name: x[1], ar: x[2], p: x[3], vFrom: null, vTo: null, added: '2026-01-01' })); render(); });
+      assert.deepEqual(await q.evaluate(() => [...document.querySelectorAll('.surah-num')].filter(x => x.offsetHeight > 1.5 * parseFloat(getComputedStyle(x).lineHeight)).map(x => x.textContent)), [], breite + ' px: Angaben brechen um');
+    }
+    ok('Seitenzahlen immer mit «ca.», Angaben auf einer Zeile');
   },
   async fokus() {
     const p = await app(stand({ needs: { b2: { count: 1, dates: ['2026-12-20'], resolved: 0, lastResolved: null }, a2: { count: 2, dates: ['2026-12-24', '2026-12-10'], resolved: 0, lastResolved: null } } }));
