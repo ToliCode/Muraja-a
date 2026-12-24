@@ -212,7 +212,8 @@
   .surah.drop-before{box-shadow:0 -3px 0 0 var(--accent);}
   .surah.drop-after{box-shadow:0 3px 0 0 var(--accent);}
   .sortbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px;font-size:12px;color:var(--text-dim);}
-  .sortbar button{background:var(--bg);border:1px solid var(--line);color:var(--accent-soft);
+  .sortbar span{width:100%;}
+  .sortbar button{flex:1;background:var(--bg);border:1px solid var(--line);color:var(--accent-soft);
     font:inherit;font-size:12px;font-weight:600;padding:8px 12px;border-radius:99px;cursor:pointer;}
 
   .method-row{display:flex;gap:6px;margin:0 13px;padding:10px 0 12px;border-top:1px solid rgba(var(--accent-rgb),.2);}
@@ -292,7 +293,8 @@
     font:inherit;font-size:13px;font-weight:600;padding:11px 4px;border-radius:10px;cursor:pointer;}
   .seg button.active{background:var(--surface-2);border-color:var(--accent);color:var(--text);}
   .row2{display:flex;gap:10px;}
-  .row2 .field{flex:1;}
+  .row2 .field{flex:1;margin-bottom:0;}
+  #verseFields{margin-bottom:14px;}
   .hint{font-size:12px;color:var(--sand-dim);margin-top:5px;line-height:1.4;}
   .hint.warn{color:var(--red);}
   .modal-foot{position:sticky;bottom:0;z-index:2;background:var(--surface);border-top:1px solid var(--line);
